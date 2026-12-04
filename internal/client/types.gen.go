@@ -154,6 +154,48 @@ func (e PrometheusQueryResponseStatus) Valid() bool {
 	}
 }
 
+// Defines values for SyntheticHTTPRuleConfigContentAssertionsOperator.
+const (
+	Contains     SyntheticHTTPRuleConfigContentAssertionsOperator = "contains"
+	Equals       SyntheticHTTPRuleConfigContentAssertionsOperator = "equals"
+	MatchesRegex SyntheticHTTPRuleConfigContentAssertionsOperator = "matches_regex"
+	NotContains  SyntheticHTTPRuleConfigContentAssertionsOperator = "not_contains"
+)
+
+// Valid indicates whether the value is a known member of the SyntheticHTTPRuleConfigContentAssertionsOperator enum.
+func (e SyntheticHTTPRuleConfigContentAssertionsOperator) Valid() bool {
+	switch e {
+	case Contains:
+		return true
+	case Equals:
+		return true
+	case MatchesRegex:
+		return true
+	case NotContains:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SyntheticHTTPRuleConfigContentAssertionsSource.
+const (
+	Body   SyntheticHTTPRuleConfigContentAssertionsSource = "body"
+	Header SyntheticHTTPRuleConfigContentAssertionsSource = "header"
+)
+
+// Valid indicates whether the value is a known member of the SyntheticHTTPRuleConfigContentAssertionsSource enum.
+func (e SyntheticHTTPRuleConfigContentAssertionsSource) Valid() bool {
+	switch e {
+	case Body:
+		return true
+	case Header:
+		return true
+	default:
+		return false
+	}
+}
+
 // AnonymousType1 defines model for AnonymousType1.
 type AnonymousType1 = map[string]interface{}
 
@@ -2770,8 +2812,52 @@ type NotificationPolicy struct {
 	// Notifiers NotifiersByCondition represents notifiers for each severity level.
 	Notifiers *NotifiersByCondition `json:"notifiers,omitempty"`
 
+	// Routes Routes send alerts to other notifiers by their labels. Routes are
+	// checked in order, and a route can have child routes. A global
+	// policy cannot have routes.
+	Routes *[]NotificationRoute `json:"routes,omitempty"`
+
 	// UpdatedAtEpochMs UpdatedAtEpochMs is the updated at time in milliseconds since epoch.
 	UpdatedAtEpochMs *int `json:"updated_at_epoch_ms,omitempty"`
+}
+
+// NotificationRoute NotificationRoute sends the alerts that match its matchers to its
+// notifiers. A policy checks its routes in order. The first route that
+// matches gets the alert, unless that route sets `continue`: then the
+// routes after it are checked too. If no route matches, the notifiers
+// of the policy get the alert.
+type NotificationRoute struct {
+	// Continue Continue makes the policy check the next routes after this route
+	// matches. Use it to send one alert to more than one route.
+	Continue *bool `json:"continue,omitempty"`
+
+	// GroupBy GroupBy lists the labels that put alerts into one notification.
+	// Use ["..."] to send each alert alone. If empty, the route uses the
+	// grouping of its parent route, or of the monitor.
+	GroupBy *[]string `json:"group_by,omitempty"`
+
+	// GroupInterval GroupInterval is the time to wait before a notification about new
+	// alerts in a group. If empty, the route uses the value of its parent.
+	GroupInterval *string `json:"group_interval,omitempty"`
+
+	// GroupWait GroupWait is the time to wait before the first notification of a
+	// new group. If empty, the route uses the value of its parent.
+	GroupWait *string `json:"group_wait,omitempty"`
+
+	// Matchers Matchers select the alerts of the route. All matchers must match.
+	// A route without matchers matches all alerts.
+	Matchers *[]LabelMatcher `json:"matchers,omitempty"`
+
+	// Notifiers NotifiersByCondition represents notifiers for each severity level.
+	Notifiers *NotifiersByCondition `json:"notifiers,omitempty"`
+
+	// RepeatInterval RepeatInterval is the time to wait before a notification is sent
+	// again for an alert that still fires. If empty, the route uses the
+	// value of its parent.
+	RepeatInterval *string `json:"repeat_interval,omitempty"`
+
+	// Routes Routes are child routes. They are checked when this route matches.
+	Routes *[]NotificationRoute `json:"routes,omitempty"`
 }
 
 // Notifier Notifier represents a single notification target.
@@ -3572,8 +3658,19 @@ type SyntheticExtractRule struct {
 
 // SyntheticHTTPRuleConfig defines model for SyntheticHTTPRuleConfig.
 type SyntheticHTTPRuleConfig struct {
-	BearerToken         *string            `json:"bearer_token,omitempty"`
-	Body                *string            `json:"body,omitempty"`
+	BearerToken *string `json:"bearer_token,omitempty"`
+	Body        *string `json:"body,omitempty"`
+
+	// ContentAssertions Checks on the response body or a response header, in addition to expected_body and expected_headers.
+	ContentAssertions *[]struct {
+		// Header Response header name. Only for source "header".
+		Header   *string                                          `json:"header,omitempty"`
+		Operator SyntheticHTTPRuleConfigContentAssertionsOperator `json:"operator"`
+		Source   SyntheticHTTPRuleConfigContentAssertionsSource   `json:"source"`
+
+		// Value String to compare, or an RE2 regular expression for matches_regex.
+		Value string `json:"value"`
+	} `json:"content_assertions,omitempty"`
 	ExcludedStatusCodes *[]interface{}     `json:"excluded_status_codes,omitempty"`
 	ExpectedBody        *string            `json:"expected_body,omitempty"`
 	ExpectedHeaders     *map[string]string `json:"expected_headers,omitempty"`
@@ -3585,6 +3682,12 @@ type SyntheticHTTPRuleConfig struct {
 	Method              string             `json:"method"`
 	Url                 string             `json:"url"`
 }
+
+// SyntheticHTTPRuleConfigContentAssertionsOperator defines model for SyntheticHTTPRuleConfig.ContentAssertions.Operator.
+type SyntheticHTTPRuleConfigContentAssertionsOperator string
+
+// SyntheticHTTPRuleConfigContentAssertionsSource defines model for SyntheticHTTPRuleConfig.ContentAssertions.Source.
+type SyntheticHTTPRuleConfigContentAssertionsSource string
 
 // SyntheticHTTPStep HTTPStep is one request in a multistep chain.
 type SyntheticHTTPStep struct {
@@ -3665,6 +3768,17 @@ type SyntheticPingRuleConfig struct {
 	IntervalMs *int   `json:"interval_ms,omitempty"`
 }
 
+// SyntheticRetryConfig RetryConfig runs a failed scheduled check again before the failure is
+// recorded. A target that fails for a moment then does not fail the
+// check, and does not send an alert.
+type SyntheticRetryConfig struct {
+	// Count Count is the number of times to run the check again.
+	Count int `json:"count"`
+
+	// IntervalMs IntervalMs is the wait before each new run.
+	IntervalMs *int `json:"interval_ms,omitempty"`
+}
+
 // SyntheticRuleConfig RuleConfig is a union type for different rule configurations
 type SyntheticRuleConfig struct {
 	// Dns DNSRuleConfig is the configuration for DNS checks
@@ -3679,6 +3793,11 @@ type SyntheticRuleConfig struct {
 
 	// Ping PingRuleConfig is the configuration for ICMP ping checks
 	Ping *SyntheticPingRuleConfig `json:"ping,omitempty"`
+
+	// Retry RetryConfig runs a failed scheduled check again before the failure is
+	// recorded. A target that fails for a moment then does not fail the
+	// check, and does not send an alert.
+	Retry *SyntheticRetryConfig `json:"retry,omitempty"`
 
 	// Ssl SSLRuleConfig is the configuration for SSL certificate checks
 	Ssl *SyntheticSSLRuleConfig `json:"ssl,omitempty"`
