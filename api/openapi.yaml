@@ -4354,10 +4354,75 @@ components:
           type: string
         notifiers:
           $ref: '#/components/schemas/NotifiersByCondition'
+        routes:
+          type: array
+          description: |-
+            Routes send alerts to other notifiers by their labels. Routes are
+            checked in order, and a route can have child routes. A global
+            policy cannot have routes.
+          items:
+            $ref: '#/components/schemas/NotificationRoute'
         updated_at_epoch_ms:
           type: integer
           description: UpdatedAtEpochMs is the updated at time in milliseconds since epoch.
           readOnly: true
+    NotificationRoute:
+      type: object
+      description: |-
+        NotificationRoute sends the alerts that match its matchers to its
+        notifiers. A policy checks its routes in order. The first route that
+        matches gets the alert, unless that route sets `continue`: then the
+        routes after it are checked too. If no route matches, the notifiers
+        of the policy get the alert.
+      properties:
+        continue:
+          type: boolean
+          description: |-
+            Continue makes the policy check the next routes after this route
+            matches. Use it to send one alert to more than one route.
+        group_by:
+          type: array
+          description: |-
+            GroupBy lists the labels that put alerts into one notification.
+            Use ["..."] to send each alert alone. If empty, the route uses the
+            grouping of its parent route, or of the monitor.
+          nullable: true
+          items:
+            type: string
+        group_interval:
+          type: string
+          format: duration
+          description: |-
+            GroupInterval is the time to wait before a notification about new
+            alerts in a group. If empty, the route uses the value of its parent.
+        group_wait:
+          type: string
+          format: duration
+          description: |-
+            GroupWait is the time to wait before the first notification of a
+            new group. If empty, the route uses the value of its parent.
+        matchers:
+          type: array
+          description: |-
+            Matchers select the alerts of the route. All matchers must match.
+            A route without matchers matches all alerts.
+          nullable: true
+          items:
+            $ref: '#/components/schemas/LabelMatcher'
+        notifiers:
+          $ref: '#/components/schemas/NotifiersByCondition'
+        repeat_interval:
+          type: string
+          format: duration
+          description: |-
+            RepeatInterval is the time to wait before a notification is sent
+            again for an alert that still fires. If empty, the route uses the
+            value of its parent.
+        routes:
+          type: array
+          description: Routes are child routes. They are checked when this route matches.
+          items:
+            $ref: '#/components/schemas/NotificationRoute'
     Notifier:
       type: object
       description: Notifier represents a single notification target.
@@ -5766,6 +5831,34 @@ components:
           type: string
         body:
           type: string
+        content_assertions:
+          type: array
+          description: Checks on the response body or a response header, in addition to expected_body and expected_headers.
+          items:
+            type: object
+            required:
+              - source
+              - operator
+              - value
+            properties:
+              header:
+                type: string
+                description: Response header name. Only for source "header".
+              operator:
+                type: string
+                enum:
+                  - equals
+                  - contains
+                  - not_contains
+                  - matches_regex
+              source:
+                type: string
+                enum:
+                  - body
+                  - header
+              value:
+                type: string
+                description: String to compare, or an RE2 regular expression for matches_regex.
         excluded_status_codes:
           type: array
           items:
@@ -5947,6 +6040,21 @@ components:
           type: string
         interval_ms:
           type: integer
+    SyntheticRetryConfig:
+      type: object
+      description: |-
+        RetryConfig runs a failed scheduled check again before the failure is
+        recorded. A target that fails for a moment then does not fail the
+        check, and does not send an alert.
+      required:
+        - count
+      properties:
+        count:
+          type: integer
+          description: Count is the number of times to run the check again.
+        interval_ms:
+          type: integer
+          description: IntervalMs is the wait before each new run.
     SyntheticRuleConfig:
       type: object
       description: RuleConfig is a union type for different rule configurations
@@ -5959,6 +6067,8 @@ components:
           $ref: '#/components/schemas/SyntheticMultistepRuleConfig'
         ping:
           $ref: '#/components/schemas/SyntheticPingRuleConfig'
+        retry:
+          $ref: '#/components/schemas/SyntheticRetryConfig'
         ssl:
           $ref: '#/components/schemas/SyntheticSSLRuleConfig'
         tcp:

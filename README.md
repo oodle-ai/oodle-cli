@@ -294,6 +294,27 @@ oodle np list -o json
 oodle notification-policies get np-123
 ```
 
+A policy can route alerts by their labels with `routes`. Routes are checked
+in order; the first route that matches gets the alert, unless it sets
+`continue`. Each route can have child `routes` and its own `group_by`,
+`group_wait`, `group_interval` and `repeat_interval`. Alerts that match no
+route go to the `notifiers` of the policy. Matcher `type`: `0` is `=`, `1` is
+`!=`, `2` is `=~`, `3` is `!~`.
+
+```yaml
+name: teams
+notifiers:
+  critical: [<fallback notifier id>]
+routes:
+  - matchers: [{type: 0, name: team, value: core}, {type: 0, name: severity, value: critical}]
+    notifiers: {any: [<pager notifier id>]}
+    continue: true          # also check the next route
+    repeat_interval: 4h
+  - matchers: [{type: 0, name: team, value: core}]
+    notifiers: {any: [<chat notifier id>]}
+    repeat_interval: 1d
+```
+
 ### Muting Rules — `oodle muting-rules`
 
 Aliases: `mr`, `muting-rule`.
