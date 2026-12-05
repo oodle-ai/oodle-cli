@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,6 +43,8 @@ type fakeBackfills struct {
 	createStatus int
 	createBody   string
 	deleteStatus int
+	// listQuery is the query string of the last list request.
+	listQuery string
 }
 
 func (f *fakeBackfills) last(t *testing.T, method string) recordedRequest {
@@ -83,7 +86,11 @@ func (f *fakeBackfills) server(t *testing.T) *httptest.Server {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case rest == "" && r.Method == http.MethodGet:
-			fmt.Fprintf(w, `{"data":[%s],"active":0,"maxConcurrent":2}`, backfillRunJSON)
+			f.mu.Lock()
+			f.listQuery = r.URL.RawQuery
+			f.mu.Unlock()
+			fmt.Fprintf(w, `{"data":[%s],"active":0,"maxConcurrent":2,`+
+				`"statusCounts":{"failed":1}}`, backfillRunJSON)
 		case rest == "" && r.Method == http.MethodPost:
 			if f.createStatus != 0 {
 				w.WriteHeader(f.createStatus)
@@ -148,6 +155,71 @@ func TestBackfillsListJSONKeepsCounts(t *testing.T) {
 	}
 	if got["maxConcurrent"] != float64(2) {
 		t.Errorf("maxConcurrent = %v, want 2", got["maxConcurrent"])
+	}
+}
+
+// The filters go to the server, because the server stops at a
+// limit of runs: filtered afterwards, an old run behind many newer
+// ones is never listed.
+func TestBackfillsListSendsFilters(t *testing.T) {
+	f := &fakeBackfills{}
+	srv := f.server(t)
+	defer srv.Close()
+
+	_, err := runLibCmd(t, srv.URL, output.FormatJSON, newGenAIBackfillsListCmd(),
+		"--start", "2026-09-01T00:00:00Z",
+		"--end", "1788307200",
+		"--status", "failed, Cancelled",
+	)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	f.mu.Lock()
+	q, perr := url.ParseQuery(f.listQuery)
+	f.mu.Unlock()
+	if perr != nil {
+		t.Fatalf("bad query %q: %v", f.listQuery, perr)
+	}
+	for key, want := range map[string]string{
+		"start":  "2026-09-01T00:00:00Z",
+		"end":    "2026-09-02T00:00:00Z",
+		"status": "failed,cancelled",
+	} {
+		if got := q.Get(key); got != want {
+			t.Errorf("%s = %q, want %q", key, got, want)
+		}
+	}
+}
+
+// With no flags the request carries no filter, so the list is the
+// one the command always printed.
+func TestBackfillsListWithoutFiltersSendsNone(t *testing.T) {
+	f := &fakeBackfills{}
+	srv := f.server(t)
+	defer srv.Close()
+
+	if _, err := runLibCmd(t, srv.URL, output.FormatJSON, newGenAIBackfillsListCmd()); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.listQuery != "" {
+		t.Errorf("query = %q, want none", f.listQuery)
+	}
+}
+
+func TestBackfillsListRefusesABadTime(t *testing.T) {
+	f := &fakeBackfills{}
+	srv := f.server(t)
+	defer srv.Close()
+
+	_, err := runLibCmd(t, srv.URL, output.FormatJSON, newGenAIBackfillsListCmd(),
+		"--start", "yesterday")
+	if err == nil || !strings.Contains(err.Error(), "--start") {
+		t.Fatalf("err = %v, want a --start error", err)
+	}
+	if f.count() != 0 {
+		t.Errorf("sent %d requests for a bad flag, want 0", f.count())
 	}
 }
 

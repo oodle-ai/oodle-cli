@@ -1128,7 +1128,7 @@ arrived. A run is queued, so `create` returns at once.
 
 | Subcommand      | Description                                    |
 |-----------------|------------------------------------------------|
-| `list`          | List runs, with their status                   |
+| `list`          | List runs; filter with `--start`, `--end`, `--status` |
 | `get <id>`      | Get a run                                      |
 | `create`        | Start a run from flags and/or `-f`             |
 | `cancel <id>`   | Cancel a queued or running run                 |
@@ -1138,7 +1138,13 @@ arrived. A run is queued, so `create` returns at once.
 oodle genai backfills create --name "Refund check, last week" \
   --evaluator-id "$RULE" --start -7d --sample-rate 0.1
 oodle genai backfills list
+oodle genai backfills list --start -30d --status failed,cancelled
 ```
+
+`list` filters on the server, by the time a run was created and
+by its status, so an old run is found even behind many newer
+ones. `-o json` adds `statusCounts`, the runs in each status over
+the time range.
 
 The window cannot end in the future and is at most 90 days.
 When an evaluator of the run reads other evaluators' scores,

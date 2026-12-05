@@ -2242,6 +2242,12 @@ type ListBackfillsResponse struct {
 	Active        int            `json:"active"`
 	Data          *[]BackfillRun `json:"data"`
 	MaxConcurrent int            `json:"maxConcurrent"`
+
+	// StatusCounts StatusCounts is how many runs are in each status, over the
+	// requested time range and with no limit. It ignores the
+	// status filter, so a status facet can say what each choice
+	// would show.
+	StatusCounts *map[string]int `json:"statusCounts"`
 }
 
 // ListCodeLibrariesResponse ListCodeLibrariesResponse lists the shared libraries of an
@@ -5035,6 +5041,18 @@ type GetGenaiExperimentSummaryParams struct {
 type ListGenaiJobsParams struct {
 	// DatasetRunId List the jobs for one run. Omit to list jobs still pending.
 	DatasetRunId *string `form:"datasetRunId,omitempty" json:"datasetRunId,omitempty"`
+}
+
+// ListGenaiBackfillsParams defines parameters for ListGenaiBackfills.
+type ListGenaiBackfillsParams struct {
+	// End Lists runs created at or before this time (RFC3339). Leave it out for a range that ends now.
+	End *string `form:"end,omitempty" json:"end,omitempty"`
+
+	// Start Lists runs created at or after this time (RFC3339).
+	Start *string `form:"start,omitempty" json:"start,omitempty"`
+
+	// Status Lists runs in these states: pending, running, completed, failed or cancelled. Give it more than once, or separate the states with commas.
+	Status *string `form:"status,omitempty" json:"status,omitempty"`
 }
 
 // ListGenaiPromptsParams defines parameters for ListGenaiPrompts.

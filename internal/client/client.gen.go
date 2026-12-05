@@ -454,7 +454,7 @@ type ClientInterface interface {
 	GetGenaiScore(ctx context.Context, instance string, scoreId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListGenaiBackfills request
-	ListGenaiBackfills(ctx context.Context, instance string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	ListGenaiBackfills(ctx context.Context, instance string, params *ListGenaiBackfillsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateGenaiBackfillWithBody request with any body
 	CreateGenaiBackfillWithBody(ctx context.Context, instance string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -2407,8 +2407,8 @@ func (c *Client) GetGenaiScore(ctx context.Context, instance string, scoreId str
 	return c.Client.Do(req)
 }
 
-func (c *Client) ListGenaiBackfills(ctx context.Context, instance string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListGenaiBackfillsRequest(c.Server, instance)
+func (c *Client) ListGenaiBackfills(ctx context.Context, instance string, params *ListGenaiBackfillsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListGenaiBackfillsRequest(c.Server, instance, params)
 	if err != nil {
 		return nil, err
 	}
@@ -9050,7 +9050,7 @@ func NewGetGenaiScoreRequest(server string, instance string, scoreId string) (*h
 }
 
 // NewListGenaiBackfillsRequest generates requests for ListGenaiBackfills
-func NewListGenaiBackfillsRequest(server string, instance string) (*http.Request, error) {
+func NewListGenaiBackfillsRequest(server string, instance string, params *ListGenaiBackfillsParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -9073,6 +9073,60 @@ func NewListGenaiBackfillsRequest(server string, instance string) (*http.Request
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.End != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "end", *params.End, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Start != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "start", *params.Start, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
 	}
 
 	req, err := http.NewRequest("GET", queryURL.String(), nil)
@@ -14522,7 +14576,7 @@ type ClientWithResponsesInterface interface {
 	GetGenaiScoreWithResponse(ctx context.Context, instance string, scoreId string, reqEditors ...RequestEditorFn) (*GetGenaiScoreResponse, error)
 
 	// ListGenaiBackfillsWithResponse request
-	ListGenaiBackfillsWithResponse(ctx context.Context, instance string, reqEditors ...RequestEditorFn) (*ListGenaiBackfillsResponse, error)
+	ListGenaiBackfillsWithResponse(ctx context.Context, instance string, params *ListGenaiBackfillsParams, reqEditors ...RequestEditorFn) (*ListGenaiBackfillsResponse, error)
 
 	// CreateGenaiBackfillWithBodyWithResponse request with any body
 	CreateGenaiBackfillWithBodyWithResponse(ctx context.Context, instance string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateGenaiBackfillResponse, error)
@@ -17360,6 +17414,7 @@ type ListGenaiBackfillsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBackfillsResponse
+	JSON400      *OodleUtilHttputilsModelsErrors
 	JSON401      *OodleUtilHttputilsModelsErrors
 	JSON500      *OodleUtilHttputilsModelsErrors
 	JSONDefault  *OodleUtilHttputilsModelsErrors
@@ -21002,8 +21057,8 @@ func (c *ClientWithResponses) GetGenaiScoreWithResponse(ctx context.Context, ins
 }
 
 // ListGenaiBackfillsWithResponse request returning *ListGenaiBackfillsResponse
-func (c *ClientWithResponses) ListGenaiBackfillsWithResponse(ctx context.Context, instance string, reqEditors ...RequestEditorFn) (*ListGenaiBackfillsResponse, error) {
-	rsp, err := c.ListGenaiBackfills(ctx, instance, reqEditors...)
+func (c *ClientWithResponses) ListGenaiBackfillsWithResponse(ctx context.Context, instance string, params *ListGenaiBackfillsParams, reqEditors ...RequestEditorFn) (*ListGenaiBackfillsResponse, error) {
+	rsp, err := c.ListGenaiBackfills(ctx, instance, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -27245,6 +27300,13 @@ func ParseListGenaiBackfillsResponse(rsp *http.Response) (*ListGenaiBackfillsRes
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest OodleUtilHttputilsModelsErrors
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest OodleUtilHttputilsModelsErrors

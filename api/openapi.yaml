@@ -3405,6 +3405,7 @@ components:
         - data
         - active
         - maxConcurrent
+        - statusCounts
       properties:
         active:
           type: integer
@@ -3419,6 +3420,16 @@ components:
             $ref: '#/components/schemas/BackfillRun'
         maxConcurrent:
           type: integer
+        statusCounts:
+          type: object
+          description: |-
+            StatusCounts is how many runs are in each status, over the
+            requested time range and with no limit. It ignores the
+            status filter, so a status facet can say what each choice
+            would show.
+          nullable: true
+          additionalProperties:
+            type: integer
     ListCodeLibrariesResponse:
       type: object
       description: |-
@@ -12982,6 +12993,21 @@ paths:
       summary: List backfill runs
       operationId: listGenaiBackfills
       parameters:
+        - name: end
+          in: query
+          description: Lists runs created at or before this time (RFC3339). Leave it out for a range that ends now.
+          schema:
+            type: string
+        - name: start
+          in: query
+          description: Lists runs created at or after this time (RFC3339).
+          schema:
+            type: string
+        - name: status
+          in: query
+          description: 'Lists runs in these states: pending, running, completed, failed or cancelled. Give it more than once, or separate the states with commas.'
+          schema:
+            type: string
         - name: instance
           in: path
           description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
@@ -12995,6 +13021,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListBackfillsResponse'
+        "400":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
         "401":
           description: ""
           content:
