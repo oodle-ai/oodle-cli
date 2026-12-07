@@ -275,6 +275,42 @@ func TestOAuthRefreshFlowAndPersist(t *testing.T) {
 	}
 }
 
+func TestOAuthRefreshUsesSavedTokenURL(t *testing.T) {
+	var tokenPaths []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "token") {
+			tokenPaths = append(tokenPaths, r.URL.Path)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"access_token":"fresh-access","token_type":"Bearer","expires_in":3600}`))
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`[]`))
+	}))
+	defer srv.Close()
+
+	cfg := &config.Config{
+		OAuthAccessToken:  "expired-access",
+		OAuthRefreshToken: "refresh-token",
+		OAuthTokenExpiry:  time.Now().Add(-1 * time.Hour).UTC().Format(time.RFC3339),
+		OAuthClientID:     "client-id",
+		OAuthAuthServer:   srv.URL,
+		OAuthTokenURL:     srv.URL + "/v1/api/oauth/token",
+		APIURL:            srv.URL,
+		Instance:          "demo",
+	}
+	c, err := NewClient(cfg, 1)
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	if _, err := c.Inner.ListApiKeysWithResponse(context.Background(), "demo"); err != nil {
+		t.Fatalf("ListApiKeysWithResponse: %v", err)
+	}
+	if len(tokenPaths) != 1 || tokenPaths[0] != "/v1/api/oauth/token" {
+		t.Fatalf("token requests = %v, want one to /v1/api/oauth/token", tokenPaths)
+	}
+}
+
 func TestCheckResponse_OodleErrorJSON(t *testing.T) {
 	body, _ := json.Marshal(map[string]any{
 		"errors": []map[string]any{

@@ -395,3 +395,19 @@ func TestLoadConfig_HostWithoutScheme(t *testing.T) {
 		t.Errorf("ResolveAPIURL with OODLE_DEPLOYMENT=us1 = %q", got)
 	}
 }
+
+func TestTokenURL(t *testing.T) {
+	saved := &Config{
+		OAuthAuthServer: "https://relay.example.com",
+		OAuthTokenURL:   "https://relay.example.com/v1/api/oauth/token",
+	}
+	if got := saved.TokenURL(); got != "https://relay.example.com/v1/api/oauth/token" {
+		t.Fatalf("TokenURL() = %q, want the saved token URL", got)
+	}
+
+	// A config from a CLI before the token URL was saved.
+	old := &Config{OAuthAuthServer: "https://tenant.auth0.com/"}
+	if got := old.TokenURL(); got != "https://tenant.auth0.com/oauth/token" {
+		t.Fatalf("TokenURL() = %q, want https://tenant.auth0.com/oauth/token", got)
+	}
+}
