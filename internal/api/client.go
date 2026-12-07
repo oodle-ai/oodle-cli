@@ -384,7 +384,7 @@ func BuildOAuthTokenSource(cfg *config.Config) oauth2.TokenSource {
 	oauthCfg := &oauth2.Config{
 		ClientID: cfg.OAuthClientID,
 		Endpoint: oauth2.Endpoint{
-			TokenURL:  strings.TrimRight(cfg.OAuthAuthServer, "/") + "/oauth/token",
+			TokenURL:  cfg.TokenURL(),
 			AuthStyle: oauth2.AuthStyleInParams,
 		},
 	}

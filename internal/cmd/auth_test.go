@@ -496,3 +496,104 @@ func TestComputeAuthStatus_EnvOverrides(t *testing.T) {
 		t.Fatal("RefreshEnabled = true, want false (missing client metadata)")
 	}
 }
+
+func TestFetchOAuthEndpoint(t *testing.T) {
+	tests := []struct {
+		name string
+		// documents maps a metadata path to its body. A path that is not
+		// in the map answers 404.
+		documents    func(base string) map[string]string
+		wantAuthURL  string
+		wantTokenURL string
+		wantErr      string
+	}{
+		{
+			name: "relay endpoints from RFC 8414 metadata",
+			documents: func(base string) map[string]string {
+				return map[string]string{
+					"/.well-known/oauth-authorization-server": `{"issuer":"` + base + `","authorization_endpoint":"` + base + `/v1/api/oauth/authorize","token_endpoint":"` + base + `/v1/api/oauth/token"}`,
+				}
+			},
+			wantAuthURL:  "/v1/api/oauth/authorize",
+			wantTokenURL: "/v1/api/oauth/token",
+		},
+		{
+			name: "OpenID Connect discovery when RFC 8414 metadata is missing",
+			documents: func(base string) map[string]string {
+				return map[string]string{
+					"/.well-known/openid-configuration": `{"issuer":"` + base + `/","authorization_endpoint":"` + base + `/authorize","token_endpoint":"` + base + `/oauth/token"}`,
+				}
+			},
+			wantAuthURL:  "/authorize",
+			wantTokenURL: "/oauth/token",
+		},
+		{
+			name:         "Auth0 paths when no metadata is served",
+			documents:    func(string) map[string]string { return nil },
+			wantAuthURL:  "/authorize",
+			wantTokenURL: "/oauth/token",
+		},
+		{
+			name: "metadata of another issuer is refused",
+			documents: func(string) map[string]string {
+				return map[string]string{
+					"/.well-known/oauth-authorization-server": `{"issuer":"https://other.example.com","authorization_endpoint":"https://other.example.com/authorize","token_endpoint":"https://other.example.com/token"}`,
+				}
+			},
+			wantErr: "names issuer",
+		},
+		{
+			name: "metadata without endpoints is refused",
+			documents: func(base string) map[string]string {
+				return map[string]string{
+					"/.well-known/oauth-authorization-server": `{"issuer":"` + base + `"}`,
+				}
+			},
+			wantErr: "does not name the authorization and token endpoints",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var base string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				body, ok := tt.documents(base)[r.URL.Path]
+				if !ok {
+					http.NotFound(w, r)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(body))
+			}))
+			defer srv.Close()
+			base = srv.URL
+
+			endpoint, err := fetchOAuthEndpoint(context.Background(), base+"/")
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("error = %v, want one that contains %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("fetchOAuthEndpoint: %v", err)
+			}
+			if endpoint.AuthURL != base+tt.wantAuthURL {
+				t.Fatalf("AuthURL = %q, want %q", endpoint.AuthURL, base+tt.wantAuthURL)
+			}
+			if endpoint.TokenURL != base+tt.wantTokenURL {
+				t.Fatalf("TokenURL = %q, want %q", endpoint.TokenURL, base+tt.wantTokenURL)
+			}
+		})
+	}
+}
+
+func TestFetchOAuthEndpoint_ServerErrorIsNotAFallback(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "unavailable", http.StatusServiceUnavailable)
+	}))
+	defer srv.Close()
+
+	if _, err := fetchOAuthEndpoint(context.Background(), srv.URL); err == nil {
+		t.Fatal("expected an error when the metadata request fails, got the Auth0 paths")
+	}
+}
