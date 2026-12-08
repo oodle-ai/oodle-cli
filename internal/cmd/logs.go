@@ -103,7 +103,7 @@ slows log queries for other users. To keep a query fast:
     "sort": [{"timestamp": "desc"}]. The time of a log line is in
     timestamp, not in @timestamp. A sort on any other field, such as
     @timestamp, cannot stop early and reads every line in the time range,
-    so it is slow. Some lines can also have no value for that field.
+    so it is slow.
   - Use "size": 0 with aggs when you need counts, not log lines.
   - A query that returns log lines has no hits.total unless it sets
     "track_total_hits": true. The exact count reads the whole time range
