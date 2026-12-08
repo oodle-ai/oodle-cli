@@ -99,6 +99,11 @@ slows log queries for other users. To keep a query fast:
   - Use a window of 3 days or less. Split a longer period into windows
     of 3 days or less, and stop when you have found what you need.
   - Run log queries one at a time, not in parallel.
+  - Sort log lines on the timestamp field only:
+    "sort": [{"timestamp": "desc"}]. The time of a log line is in
+    timestamp, not in @timestamp. A sort on any other field, such as
+    @timestamp, cannot stop early and reads every line in the time range,
+    so it is slow. Some lines can also have no value for that field.
   - Use "size": 0 with aggs when you need counts, not log lines.
   - A query that returns log lines has no hits.total unless it sets
     "track_total_hits": true. The exact count reads the whole time range
