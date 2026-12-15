@@ -1,6 +1,8 @@
 # Oodle CLI
 
-Command-line interface for the Oodle observability platform.
+[Docs](https://docs.oodle.ai) | [Install](#installation) | [Articles](https://www.oodle.ai/articles) | [Website](https://oodle.ai)
+
+The Oodle command line tool, for engineers and their coding agents. Oodle is observability built for agents.
 
 `oodle` lets you manage monitors, notifiers, dashboards, synthetic monitors, log
 metrics, drop rules, API keys, users, and more from your terminal or CI
@@ -14,7 +16,14 @@ and agents (deterministic JSON output, exit codes, env-based config).
 ### Homebrew (macOS / Linux)
 
 ```bash
+brew install oodle-ai/oodle/oodle
+```
+
+Installing by this full name trusts only the Oodle formula, which Homebrew 6.0.0 and later ask for. To tap first and install by the short name, trust the formula first.
+
+```bash
 brew tap oodle-ai/oodle
+brew trust --formula oodle-ai/oodle/oodle
 brew install oodle
 ```
 
