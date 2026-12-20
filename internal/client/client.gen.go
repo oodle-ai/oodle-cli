@@ -190,6 +190,14 @@ type ClientInterface interface {
 
 	CreateIntegrations(ctx context.Context, instance string, body CreateIntegrationsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListAlertDelay request
+	ListAlertDelay(ctx context.Context, instance string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateAlertDelayWithBody request with any body
+	UpdateAlertDelayWithBody(ctx context.Context, instance string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UpdateAlertDelay(ctx context.Context, instance string, body UpdateAlertDelayJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// DeleteIntegrationsById request
 	DeleteIntegrationsById(ctx context.Context, instance string, integrationId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -1233,6 +1241,42 @@ func (c *Client) CreateIntegrationsWithBody(ctx context.Context, instance string
 
 func (c *Client) CreateIntegrations(ctx context.Context, instance string, body CreateIntegrationsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateIntegrationsRequest(c.Server, instance, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListAlertDelay(ctx context.Context, instance string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAlertDelayRequest(c.Server, instance)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpdateAlertDelayWithBody(ctx context.Context, instance string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateAlertDelayRequestWithBody(c.Server, instance, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpdateAlertDelay(ctx context.Context, instance string, body UpdateAlertDelayJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateAlertDelayRequest(c.Server, instance, body)
 	if err != nil {
 		return nil, err
 	}
@@ -5206,6 +5250,87 @@ func NewCreateIntegrationsRequestWithBody(server string, instance string, conten
 	}
 
 	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListAlertDelayRequest generates requests for ListAlertDelay
+func NewListAlertDelayRequest(server string, instance string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "instance", instance, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/api/instance/%s/integrations/aws/alert-delay", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateAlertDelayRequest calls the generic UpdateAlertDelay builder with application/json body
+func NewUpdateAlertDelayRequest(server string, instance string, body UpdateAlertDelayJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateAlertDelayRequestWithBody(server, instance, "application/json", bodyReader)
+}
+
+// NewUpdateAlertDelayRequestWithBody generates requests for UpdateAlertDelay with any type of body
+func NewUpdateAlertDelayRequestWithBody(server string, instance string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "instance", instance, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/api/instance/%s/integrations/aws/alert-delay", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -14312,6 +14437,14 @@ type ClientWithResponsesInterface interface {
 
 	CreateIntegrationsWithResponse(ctx context.Context, instance string, body CreateIntegrationsJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateIntegrationsResponse, error)
 
+	// ListAlertDelayWithResponse request
+	ListAlertDelayWithResponse(ctx context.Context, instance string, reqEditors ...RequestEditorFn) (*ListAlertDelayResponse, error)
+
+	// UpdateAlertDelayWithBodyWithResponse request with any body
+	UpdateAlertDelayWithBodyWithResponse(ctx context.Context, instance string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAlertDelayResponse, error)
+
+	UpdateAlertDelayWithResponse(ctx context.Context, instance string, body UpdateAlertDelayJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAlertDelayResponse, error)
+
 	// DeleteIntegrationsByIdWithResponse request
 	DeleteIntegrationsByIdWithResponse(ctx context.Context, instance string, integrationId string, reqEditors ...RequestEditorFn) (*DeleteIntegrationsByIdResponse, error)
 
@@ -15591,6 +15724,57 @@ func (r CreateIntegrationsResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r CreateIntegrationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListAlertDelayResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *AWSAlertDelay
+	JSON401      *OodleUtilHttputilsModelsErrors
+	JSON500      *OodleUtilHttputilsModelsErrors
+	JSONDefault  *OodleUtilHttputilsModelsErrors
+}
+
+// Status returns HTTPResponse.Status
+func (r ListAlertDelayResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListAlertDelayResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UpdateAlertDelayResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *AWSAlertDelay
+	JSON400      *OodleUtilHttputilsModelsErrors
+	JSON401      *OodleUtilHttputilsModelsErrors
+	JSON500      *OodleUtilHttputilsModelsErrors
+	JSONDefault  *OodleUtilHttputilsModelsErrors
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateAlertDelayResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateAlertDelayResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -20211,6 +20395,32 @@ func (c *ClientWithResponses) CreateIntegrationsWithResponse(ctx context.Context
 	return ParseCreateIntegrationsResponse(rsp)
 }
 
+// ListAlertDelayWithResponse request returning *ListAlertDelayResponse
+func (c *ClientWithResponses) ListAlertDelayWithResponse(ctx context.Context, instance string, reqEditors ...RequestEditorFn) (*ListAlertDelayResponse, error) {
+	rsp, err := c.ListAlertDelay(ctx, instance, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAlertDelayResponse(rsp)
+}
+
+// UpdateAlertDelayWithBodyWithResponse request with arbitrary body returning *UpdateAlertDelayResponse
+func (c *ClientWithResponses) UpdateAlertDelayWithBodyWithResponse(ctx context.Context, instance string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAlertDelayResponse, error) {
+	rsp, err := c.UpdateAlertDelayWithBody(ctx, instance, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateAlertDelayResponse(rsp)
+}
+
+func (c *ClientWithResponses) UpdateAlertDelayWithResponse(ctx context.Context, instance string, body UpdateAlertDelayJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAlertDelayResponse, error) {
+	rsp, err := c.UpdateAlertDelay(ctx, instance, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateAlertDelayResponse(rsp)
+}
+
 // DeleteIntegrationsByIdWithResponse request returning *DeleteIntegrationsByIdResponse
 func (c *ClientWithResponses) DeleteIntegrationsByIdWithResponse(ctx context.Context, instance string, integrationId string, reqEditors ...RequestEditorFn) (*DeleteIntegrationsByIdResponse, error) {
 	rsp, err := c.DeleteIntegrationsById(ctx, instance, integrationId, reqEditors...)
@@ -23383,6 +23593,107 @@ func ParseCreateIntegrationsResponse(rsp *http.Response) (*CreateIntegrationsRes
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest Integration
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest OodleUtilHttputilsModelsErrors
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest OodleUtilHttputilsModelsErrors
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest OodleUtilHttputilsModelsErrors
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest OodleUtilHttputilsModelsErrors
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListAlertDelayResponse parses an HTTP response from a ListAlertDelayWithResponse call
+func ParseListAlertDelayResponse(rsp *http.Response) (*ListAlertDelayResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListAlertDelayResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AWSAlertDelay
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest OodleUtilHttputilsModelsErrors
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest OodleUtilHttputilsModelsErrors
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest OodleUtilHttputilsModelsErrors
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateAlertDelayResponse parses an HTTP response from a UpdateAlertDelayWithResponse call
+func ParseUpdateAlertDelayResponse(rsp *http.Response) (*UpdateAlertDelayResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateAlertDelayResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AWSAlertDelay
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

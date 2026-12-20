@@ -26,6 +26,7 @@ func newIntegrationsCmd() *cobra.Command {
 	cmd.AddCommand(newIntegrationsListSetupSpecsCmd())
 	cmd.AddCommand(newAwsCmd())
 	cmd.AddCommand(newAzureCmd())
+	cmd.AddCommand(newGcpCmd())
 	return cmd
 }
 

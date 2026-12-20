@@ -196,6 +196,25 @@ func (e SyntheticHTTPRuleConfigContentAssertionsSource) Valid() bool {
 	}
 }
 
+// AWSAlertDelay AWSAlertDelay is the delay at which Oodle evaluates the alerts and the
+// recording rules on aws_ metrics of an instance. The pull settings of each
+// AWS account give the delay that the account needs, and the instance can
+// set its own delay instead.
+type AWSAlertDelay struct {
+	// AlertDelaySeconds AlertDelaySeconds is the delay that the instance set. 0 means not set:
+	// Oodle then uses RecommendedAlertDelaySeconds.
+	AlertDelaySeconds int `json:"alertDelaySeconds"`
+
+	// EffectiveAlertDelaySeconds EffectiveAlertDelaySeconds is the delay that Oodle uses.
+	EffectiveAlertDelaySeconds int `json:"effectiveAlertDelaySeconds"`
+
+	// RecommendedAlertDelaySeconds RecommendedAlertDelaySeconds is the longest delay that the pull
+	// settings of the AWS accounts of the instance need. A rule can read
+	// the data of every account, so a shorter delay can make a rule read
+	// minutes that are not pulled yet.
+	RecommendedAlertDelaySeconds int `json:"recommendedAlertDelaySeconds"`
+}
+
 // AnonymousType1 defines model for AnonymousType1.
 type AnonymousType1 = map[string]interface{}
 
@@ -451,7 +470,24 @@ type CloudWatchMetricPullIntegration struct {
 	// most one filter for each namespace. An update without this field keeps
 	// the stored filters, and an empty list removes them. A read always
 	// returns a list, empty when no namespace has a filter.
-	MetricNameFilters           *[]CloudWatchMetricNameFilter       `json:"metricNameFilters,omitempty"`
+	MetricNameFilters *[]CloudWatchMetricNameFilter `json:"metricNameFilters,omitempty"`
+
+	// PullDelaySeconds PullDelaySeconds is how old the newest data is that each pull asks
+	// for: 0 for the default of the pull interval (300 for the standard
+	// interval, 180 for a shorter one), or whole minutes from 60 to 600.
+	// A shorter delay gives newer data, but CloudWatch can still change a
+	// value in the first minutes after its period ends. An update without
+	// this field keeps the stored delay. A read always returns it.
+	PullDelaySeconds *int `json:"pullDelaySeconds,omitempty"`
+
+	// PullIntervalSeconds PullIntervalSeconds is how often Oodle pulls the metrics of the
+	// account: 60, 120 or 300 (the standard interval). A shorter interval
+	// gives newer data and lets alerts on the metrics of the account run
+	// with a shorter delay. Each pull is a GetMetricData request that AWS
+	// bills, so the AWS bill for the pull is 300 / PullIntervalSeconds
+	// times the bill of the standard interval. An update without this
+	// field keeps the stored interval. A read always returns it.
+	PullIntervalSeconds         *int                                `json:"pullIntervalSeconds,omitempty"`
 	Regions                     *[]string                           `json:"regions,omitempty"`
 	ResourceTypesSearchTagsList *[]CloudWatchResourceTypeSearchTags `json:"resourceTypesSearchTagsList,omitempty"`
 	RoleArn                     *string                             `json:"roleArn,omitempty"`
@@ -1143,8 +1179,8 @@ type CreateIntegrationRequest struct {
 	TypeSpecificData *CreateIntegrationRequest_TypeSpecificData `json:"typeSpecificData,omitempty"`
 }
 
-// CreateIntegrationRequestTypeSpecificData5 Type-specific config for integration variants not yet typed in this spec (Grafana, GCP, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
-type CreateIntegrationRequestTypeSpecificData5 map[string]interface{}
+// CreateIntegrationRequestTypeSpecificData10 Type-specific config for integration variants not yet typed in this spec (Grafana, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
+type CreateIntegrationRequestTypeSpecificData10 map[string]interface{}
 
 // CreateIntegrationRequest_TypeSpecificData defines model for CreateIntegrationRequest.TypeSpecificData.
 type CreateIntegrationRequest_TypeSpecificData struct {
@@ -1607,6 +1643,50 @@ type DropRule struct {
 	Type       string             `json:"type"`
 }
 
+// ElasticCloudIntegration ElasticCloudIntegration is the API-facing config for one Elastic Cloud
+// deployment. It logs in with Username and Password, or with APIKey. Password
+// and APIKey are write-only: they are accepted on create and update but never
+// returned in plaintext.
+type ElasticCloudIntegration struct {
+	// AccountName AccountName identifies the deployment. Each series gets it as the
+	// deployment_name label. Required.
+	AccountName *string `json:"accountName,omitempty"`
+
+	// ApiKey APIKey is an encoded Elasticsearch API key (base64 of "id:api_key"),
+	// with the same privileges. Give it in place of Username and Password.
+	// An Elastic Cloud console API key does not work: it is for the
+	// deployment management API, not for the Elasticsearch APIs.
+	ApiKey *string `json:"apiKey,omitempty"`
+
+	// DeploymentUrl DeploymentURL is the HTTPS Elasticsearch endpoint of the deployment.
+	DeploymentUrl               *string `json:"deploymentUrl,omitempty"`
+	DetailedIndexStats          *bool   `json:"detailedIndexStats,omitempty"`
+	IndexStats                  *bool   `json:"indexStats,omitempty"`
+	Password                    *string `json:"password,omitempty"`
+	PendingTaskStats            *bool   `json:"pendingTaskStats,omitempty"`
+	PrimaryShardGracefulTimeout *bool   `json:"primaryShardGracefulTimeout,omitempty"`
+	PrimaryShardStats           *bool   `json:"primaryShardStats,omitempty"`
+	ShardAllocationStats        *bool   `json:"shardAllocationStats,omitempty"`
+	SlmStats                    *bool   `json:"slmStats,omitempty"`
+
+	// Tags Tags are "key:value" labels to add to each series.
+	Tags *[]string `json:"tags,omitempty"`
+
+	// Username Username and Password are the credentials of a read-only Elasticsearch
+	// user with the `monitor` cluster privilege (and `read_slm` for the
+	// snapshot lifecycle stats).
+	Username *string `json:"username,omitempty"`
+}
+
+// ElasticCloudIntegrationWrapper defines model for ElasticCloudIntegrationWrapper.
+type ElasticCloudIntegrationWrapper struct {
+	// ElasticCloudIntegration ElasticCloudIntegration is the API-facing config for one Elastic Cloud
+	// deployment. It logs in with Username and Password, or with APIKey. Password
+	// and APIKey are write-only: they are accepted on create and update but never
+	// returned in plaintext.
+	ElasticCloudIntegration *ElasticCloudIntegration `json:"elasticCloudIntegration,omitempty"`
+}
+
 // EmailConfig EmailConfig configures notifications via mail.
 type EmailConfig struct {
 	AuthIdentity *string            `json:"auth_identity,omitempty"`
@@ -1968,6 +2048,70 @@ type Folder struct {
 	Version   *int    `json:"version,omitempty"`
 }
 
+// GCPIntegration GCPIntegration is the API-facing config of a GCP metric-pull integration.
+// An integration that Oodle creates now holds one project.
+type GCPIntegration struct {
+	// Projects Projects are the GCP projects of the integration.
+	Projects *[]GCPProject `json:"projects,omitempty"`
+}
+
+// GCPMetricNameFilter GCPMetricNameFilter limits the metrics that Oodle pulls from one Cloud
+// Monitoring service. Exactly one of IncludeOnly and ExcludeOnly has patterns.
+// A pattern matches the full Oodle metric name (for example
+// gcp_gce_instance_cpu_utilization), case is ignored, `*` matches zero or more
+// characters and `?` matches one character. For a distribution metric, the
+// pattern matches the name without the _bucket, _sum, _count, _avg, _p95 and
+// _p99 suffixes: Oodle pulls a distribution whole or not at all.
+type GCPMetricNameFilter struct {
+	// ExcludeOnly ExcludeOnly drops the metrics whose Oodle metric name matches a
+	// pattern.
+	ExcludeOnly *[]string `json:"excludeOnly,omitempty"`
+
+	// IncludeOnly IncludeOnly keeps only the metrics whose Oodle metric name matches a
+	// pattern.
+	IncludeOnly *[]string `json:"includeOnly,omitempty"`
+
+	// Service Service is a Cloud Monitoring service, for example
+	// compute.googleapis.com.
+	Service string `json:"service"`
+}
+
+// GCPProject GCPProject is one GCP project that Oodle pulls Cloud Monitoring metrics
+// from.
+type GCPProject struct {
+	// CreatedAt CreatedAt is when the project was added.
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+	// CustomerServiceAccount CustomerServiceAccount is the address of the service account in the
+	// project that Oodle impersonates to read Cloud Monitoring.
+	CustomerServiceAccount *string `json:"customerServiceAccount,omitempty"`
+
+	// MetricNameFilters MetricNameFilters limits the metrics pulled from each service, with at
+	// most one filter for each service. When services is not empty, each
+	// filter must name one of them. An update without this field keeps the
+	// stored filters, and an empty list removes them.
+	MetricNameFilters *[]GCPMetricNameFilter `json:"metricNameFilters,omitempty"`
+
+	// OodlePrincipal OodlePrincipal is the Oodle service account that the customer service
+	// account grants the Service Account Token Creator role to. Oodle sets it.
+	OodlePrincipal *string `json:"oodlePrincipal,omitempty"`
+
+	// Project Project is the ID of the GCP project, not its number or display name.
+	Project *string `json:"project,omitempty"`
+
+	// Services Services limits collection to these Cloud Monitoring services, given
+	// as the start of their metric types (compute.googleapis.com,
+	// kubernetes.io). An empty list collects from every service. An update
+	// without this field keeps the stored services.
+	Services *[]string `json:"services,omitempty"`
+
+	// Status Status is the collection status of the project, set by Oodle.
+	Status *string `json:"status,omitempty"`
+
+	// UpdatedAt UpdatedAt is when the status of the project last changed.
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+}
+
 // GetDashboardResponse defines model for GetDashboardResponse.
 type GetDashboardResponse struct {
 	// Dashboard Grafana-compatible dashboard JSON
@@ -2088,6 +2232,29 @@ type IndexPatternField struct {
 	Type string `json:"type"`
 }
 
+// InngestIntegration InngestIntegration is the API-facing config for an Inngest integration. One
+// record is one Inngest environment and its export key. ApiKey is write-only:
+// it is accepted on create and update but never returned in plaintext. A mask is
+// returned instead.
+type InngestIntegration struct {
+	// AccountName AccountName is the label for this environment in the UI list. Required.
+	AccountName *string `json:"accountName,omitempty"`
+	ApiKey      *string `json:"apiKey,omitempty"`
+
+	// Environment Environment is the environment slug that ends the export path, for
+	// example "production".
+	Environment *string `json:"environment,omitempty"`
+}
+
+// InngestIntegrationWrapper defines model for InngestIntegrationWrapper.
+type InngestIntegrationWrapper struct {
+	// InngestIntegration InngestIntegration is the API-facing config for an Inngest integration. One
+	// record is one Inngest environment and its export key. ApiKey is write-only:
+	// it is accepted on create and update but never returned in plaintext. A mask is
+	// returned instead.
+	InngestIntegration *InngestIntegration `json:"inngestIntegration,omitempty"`
+}
+
 // InputScore InputScore is one score in the sandbox's shape: a score of
 // another evaluator that a test run hands to the code, or a score
 // the code returned.
@@ -2142,8 +2309,8 @@ type Integration struct {
 	UpdatedAt                    *time.Time                    `json:"updatedAt,omitempty"`
 }
 
-// IntegrationTypeSpecificData5 Type-specific config for integration variants not yet typed in this spec (Grafana, GCP, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
-type IntegrationTypeSpecificData5 map[string]interface{}
+// IntegrationTypeSpecificData10 Type-specific config for integration variants not yet typed in this spec (Grafana, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
+type IntegrationTypeSpecificData10 map[string]interface{}
 
 // Integration_TypeSpecificData defines model for Integration.TypeSpecificData.
 type Integration_TypeSpecificData struct {
@@ -3006,8 +3173,8 @@ type PatchIntegration struct {
 	TypeSpecificData *PatchIntegration_TypeSpecificData `json:"typeSpecificData,omitempty"`
 }
 
-// PatchIntegrationTypeSpecificData5 Type-specific config for integration variants not yet typed in this spec (Grafana, GCP, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
-type PatchIntegrationTypeSpecificData5 map[string]interface{}
+// PatchIntegrationTypeSpecificData10 Type-specific config for integration variants not yet typed in this spec (Grafana, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
+type PatchIntegrationTypeSpecificData10 map[string]interface{}
 
 // PatchIntegration_TypeSpecificData defines model for PatchIntegration.TypeSpecificData.
 type PatchIntegration_TypeSpecificData struct {
@@ -3078,6 +3245,14 @@ type PromptResponse struct {
 	Type            string                `json:"type"`
 	UpdatedAt       *string               `json:"updatedAt,omitempty"`
 	Version         int                   `json:"version"`
+}
+
+// PutAWSAlertDelayRequest PutAWSAlertDelayRequest sets the delay of the alerts on aws_ metrics of an
+// instance.
+type PutAWSAlertDelayRequest struct {
+	// AlertDelaySeconds AlertDelaySeconds is whole minutes from 60 to 1800, or 0 to remove
+	// the delay of the instance and use the recommended delay.
+	AlertDelaySeconds int `json:"alertDelaySeconds"`
 }
 
 // RecordingRule RecordingRule evaluates a PromQL expression on an interval and stores
@@ -3210,6 +3385,63 @@ type RenameDatasetFolderResponse struct {
 // there is no prompt rename.
 type RenameDatasetRequest struct {
 	Name string `json:"name"`
+}
+
+// RenderCollectorIntegration RenderCollectorIntegration is one OpenTelemetry Collector stack in the
+// customer's AWS account. The collector gets the Render metrics stream and
+// sends it to Datadog and Oodle.
+type RenderCollectorIntegration struct {
+	// ApiKeyId ApiKeyId is the ID of the Oodle API key that the stack has. The
+	// collector accepts only this key from Render, so the tile shows the
+	// same key for the Render streams. It is the ID, never the key.
+	ApiKeyId *string `json:"apiKeyId,omitempty"`
+
+	// DatadogSite DatadogSite is the Datadog site host, for example `us5.datadoghq.com`.
+	DatadogSite *string `json:"datadogSite,omitempty"`
+
+	// HostName HostName is the host that Render sends the metrics stream to.
+	HostName *string `json:"hostName,omitempty"`
+
+	// InstanceType InstanceType is the EC2 instance type of the collector.
+	InstanceType *string `json:"instanceType,omitempty"`
+
+	// Region Region is the AWS region of the stack, for example `us-east-1`.
+	Region *string `json:"region,omitempty"`
+
+	// StackName StackName is the CloudFormation stack name.
+	StackName *string `json:"stackName,omitempty"`
+
+	// TemplateVersion TemplateVersion is the version of the CloudFormation template that
+	// launched the stack, for example `v1`. The tile compares it with the
+	// current template to show that an update is available.
+	TemplateVersion *string `json:"templateVersion,omitempty"`
+}
+
+// RenderCollectorIntegrationWrapper defines model for RenderCollectorIntegrationWrapper.
+type RenderCollectorIntegrationWrapper struct {
+	// RenderCollectorIntegration RenderCollectorIntegration is one OpenTelemetry Collector stack in the
+	// customer's AWS account. The collector gets the Render metrics stream and
+	// sends it to Datadog and Oodle.
+	RenderCollectorIntegration *RenderCollectorIntegration `json:"renderCollectorIntegration,omitempty"`
+}
+
+// RenderDatadogIntegration RenderDatadogIntegration is the Datadog account that gets a copy of the
+// Render logs that Oodle receives.
+type RenderDatadogIntegration struct {
+	// ApiKey ApiKey is a Datadog organization API key. It is write-only: a
+	// response has `********` in its place. Send `********` back to keep the
+	// stored key.
+	ApiKey *string `json:"apiKey,omitempty"`
+
+	// Site Site is the Datadog site host, for example `us5.datadoghq.com`.
+	Site *string `json:"site,omitempty"`
+}
+
+// RenderDatadogIntegrationWrapper defines model for RenderDatadogIntegrationWrapper.
+type RenderDatadogIntegrationWrapper struct {
+	// RenderDatadogIntegration RenderDatadogIntegration is the Datadog account that gets a copy of the
+	// Render logs that Oodle receives.
+	RenderDatadogIntegration *RenderDatadogIntegration `json:"renderDatadogIntegration,omitempty"`
 }
 
 // RowComparison RowComparison is how one row of an experiment compares with
@@ -5331,6 +5563,9 @@ type CreateFoldersJSONRequestBody = CreateFolderRequest
 // CreateIntegrationsJSONRequestBody defines body for CreateIntegrations for application/json ContentType.
 type CreateIntegrationsJSONRequestBody = CreateIntegrationRequest
 
+// UpdateAlertDelayJSONRequestBody defines body for UpdateAlertDelay for application/json ContentType.
+type UpdateAlertDelayJSONRequestBody = PutAWSAlertDelayRequest
+
 // PatchIntegrationsByIdJSONRequestBody defines body for PatchIntegrationsById for application/json ContentType.
 type PatchIntegrationsByIdJSONRequestBody = PatchIntegration
 
@@ -5645,6 +5880,32 @@ func (t *CreateIntegrationRequest_TypeSpecificData) MergeAzureMetricsIntegration
 	return err
 }
 
+// AsGCPIntegration returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a GCPIntegration
+func (t CreateIntegrationRequest_TypeSpecificData) AsGCPIntegration() (GCPIntegration, error) {
+	var body GCPIntegration
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGCPIntegration overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided GCPIntegration
+func (t *CreateIntegrationRequest_TypeSpecificData) FromGCPIntegration(v GCPIntegration) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGCPIntegration performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided GCPIntegration
+func (t *CreateIntegrationRequest_TypeSpecificData) MergeGCPIntegration(v GCPIntegration) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCockroachDBCloudIntegrationWrapper returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a CockroachDBCloudIntegrationWrapper
 func (t CreateIntegrationRequest_TypeSpecificData) AsCockroachDBCloudIntegrationWrapper() (CockroachDBCloudIntegrationWrapper, error) {
 	var body CockroachDBCloudIntegrationWrapper
@@ -5661,6 +5922,58 @@ func (t *CreateIntegrationRequest_TypeSpecificData) FromCockroachDBCloudIntegrat
 
 // MergeCockroachDBCloudIntegrationWrapper performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided CockroachDBCloudIntegrationWrapper
 func (t *CreateIntegrationRequest_TypeSpecificData) MergeCockroachDBCloudIntegrationWrapper(v CockroachDBCloudIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsElasticCloudIntegrationWrapper returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a ElasticCloudIntegrationWrapper
+func (t CreateIntegrationRequest_TypeSpecificData) AsElasticCloudIntegrationWrapper() (ElasticCloudIntegrationWrapper, error) {
+	var body ElasticCloudIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromElasticCloudIntegrationWrapper overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided ElasticCloudIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) FromElasticCloudIntegrationWrapper(v ElasticCloudIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeElasticCloudIntegrationWrapper performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided ElasticCloudIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) MergeElasticCloudIntegrationWrapper(v ElasticCloudIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInngestIntegrationWrapper returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a InngestIntegrationWrapper
+func (t CreateIntegrationRequest_TypeSpecificData) AsInngestIntegrationWrapper() (InngestIntegrationWrapper, error) {
+	var body InngestIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInngestIntegrationWrapper overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided InngestIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) FromInngestIntegrationWrapper(v InngestIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInngestIntegrationWrapper performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided InngestIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) MergeInngestIntegrationWrapper(v InngestIntegrationWrapper) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -5697,22 +6010,74 @@ func (t *CreateIntegrationRequest_TypeSpecificData) MergeGrafanaDatasourceIntegr
 	return err
 }
 
-// AsCreateIntegrationRequestTypeSpecificData5 returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a CreateIntegrationRequestTypeSpecificData5
-func (t CreateIntegrationRequest_TypeSpecificData) AsCreateIntegrationRequestTypeSpecificData5() (CreateIntegrationRequestTypeSpecificData5, error) {
-	var body CreateIntegrationRequestTypeSpecificData5
+// AsRenderDatadogIntegrationWrapper returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a RenderDatadogIntegrationWrapper
+func (t CreateIntegrationRequest_TypeSpecificData) AsRenderDatadogIntegrationWrapper() (RenderDatadogIntegrationWrapper, error) {
+	var body RenderDatadogIntegrationWrapper
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromCreateIntegrationRequestTypeSpecificData5 overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided CreateIntegrationRequestTypeSpecificData5
-func (t *CreateIntegrationRequest_TypeSpecificData) FromCreateIntegrationRequestTypeSpecificData5(v CreateIntegrationRequestTypeSpecificData5) error {
+// FromRenderDatadogIntegrationWrapper overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided RenderDatadogIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) FromRenderDatadogIntegrationWrapper(v RenderDatadogIntegrationWrapper) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeCreateIntegrationRequestTypeSpecificData5 performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided CreateIntegrationRequestTypeSpecificData5
-func (t *CreateIntegrationRequest_TypeSpecificData) MergeCreateIntegrationRequestTypeSpecificData5(v CreateIntegrationRequestTypeSpecificData5) error {
+// MergeRenderDatadogIntegrationWrapper performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided RenderDatadogIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) MergeRenderDatadogIntegrationWrapper(v RenderDatadogIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRenderCollectorIntegrationWrapper returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a RenderCollectorIntegrationWrapper
+func (t CreateIntegrationRequest_TypeSpecificData) AsRenderCollectorIntegrationWrapper() (RenderCollectorIntegrationWrapper, error) {
+	var body RenderCollectorIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRenderCollectorIntegrationWrapper overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided RenderCollectorIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) FromRenderCollectorIntegrationWrapper(v RenderCollectorIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRenderCollectorIntegrationWrapper performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided RenderCollectorIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) MergeRenderCollectorIntegrationWrapper(v RenderCollectorIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCreateIntegrationRequestTypeSpecificData10 returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a CreateIntegrationRequestTypeSpecificData10
+func (t CreateIntegrationRequest_TypeSpecificData) AsCreateIntegrationRequestTypeSpecificData10() (CreateIntegrationRequestTypeSpecificData10, error) {
+	var body CreateIntegrationRequestTypeSpecificData10
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateIntegrationRequestTypeSpecificData10 overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided CreateIntegrationRequestTypeSpecificData10
+func (t *CreateIntegrationRequest_TypeSpecificData) FromCreateIntegrationRequestTypeSpecificData10(v CreateIntegrationRequestTypeSpecificData10) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCreateIntegrationRequestTypeSpecificData10 performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided CreateIntegrationRequestTypeSpecificData10
+func (t *CreateIntegrationRequest_TypeSpecificData) MergeCreateIntegrationRequestTypeSpecificData10(v CreateIntegrationRequestTypeSpecificData10) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -5811,6 +6176,32 @@ func (t *Integration_TypeSpecificData) MergeAzureMetricsIntegrationWrapper(v Azu
 	return err
 }
 
+// AsGCPIntegration returns the union data inside the Integration_TypeSpecificData as a GCPIntegration
+func (t Integration_TypeSpecificData) AsGCPIntegration() (GCPIntegration, error) {
+	var body GCPIntegration
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGCPIntegration overwrites any union data inside the Integration_TypeSpecificData as the provided GCPIntegration
+func (t *Integration_TypeSpecificData) FromGCPIntegration(v GCPIntegration) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGCPIntegration performs a merge with any union data inside the Integration_TypeSpecificData, using the provided GCPIntegration
+func (t *Integration_TypeSpecificData) MergeGCPIntegration(v GCPIntegration) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCockroachDBCloudIntegrationWrapper returns the union data inside the Integration_TypeSpecificData as a CockroachDBCloudIntegrationWrapper
 func (t Integration_TypeSpecificData) AsCockroachDBCloudIntegrationWrapper() (CockroachDBCloudIntegrationWrapper, error) {
 	var body CockroachDBCloudIntegrationWrapper
@@ -5827,6 +6218,58 @@ func (t *Integration_TypeSpecificData) FromCockroachDBCloudIntegrationWrapper(v 
 
 // MergeCockroachDBCloudIntegrationWrapper performs a merge with any union data inside the Integration_TypeSpecificData, using the provided CockroachDBCloudIntegrationWrapper
 func (t *Integration_TypeSpecificData) MergeCockroachDBCloudIntegrationWrapper(v CockroachDBCloudIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsElasticCloudIntegrationWrapper returns the union data inside the Integration_TypeSpecificData as a ElasticCloudIntegrationWrapper
+func (t Integration_TypeSpecificData) AsElasticCloudIntegrationWrapper() (ElasticCloudIntegrationWrapper, error) {
+	var body ElasticCloudIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromElasticCloudIntegrationWrapper overwrites any union data inside the Integration_TypeSpecificData as the provided ElasticCloudIntegrationWrapper
+func (t *Integration_TypeSpecificData) FromElasticCloudIntegrationWrapper(v ElasticCloudIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeElasticCloudIntegrationWrapper performs a merge with any union data inside the Integration_TypeSpecificData, using the provided ElasticCloudIntegrationWrapper
+func (t *Integration_TypeSpecificData) MergeElasticCloudIntegrationWrapper(v ElasticCloudIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInngestIntegrationWrapper returns the union data inside the Integration_TypeSpecificData as a InngestIntegrationWrapper
+func (t Integration_TypeSpecificData) AsInngestIntegrationWrapper() (InngestIntegrationWrapper, error) {
+	var body InngestIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInngestIntegrationWrapper overwrites any union data inside the Integration_TypeSpecificData as the provided InngestIntegrationWrapper
+func (t *Integration_TypeSpecificData) FromInngestIntegrationWrapper(v InngestIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInngestIntegrationWrapper performs a merge with any union data inside the Integration_TypeSpecificData, using the provided InngestIntegrationWrapper
+func (t *Integration_TypeSpecificData) MergeInngestIntegrationWrapper(v InngestIntegrationWrapper) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -5863,22 +6306,74 @@ func (t *Integration_TypeSpecificData) MergeGrafanaDatasourceIntegrationWrapper(
 	return err
 }
 
-// AsIntegrationTypeSpecificData5 returns the union data inside the Integration_TypeSpecificData as a IntegrationTypeSpecificData5
-func (t Integration_TypeSpecificData) AsIntegrationTypeSpecificData5() (IntegrationTypeSpecificData5, error) {
-	var body IntegrationTypeSpecificData5
+// AsRenderDatadogIntegrationWrapper returns the union data inside the Integration_TypeSpecificData as a RenderDatadogIntegrationWrapper
+func (t Integration_TypeSpecificData) AsRenderDatadogIntegrationWrapper() (RenderDatadogIntegrationWrapper, error) {
+	var body RenderDatadogIntegrationWrapper
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromIntegrationTypeSpecificData5 overwrites any union data inside the Integration_TypeSpecificData as the provided IntegrationTypeSpecificData5
-func (t *Integration_TypeSpecificData) FromIntegrationTypeSpecificData5(v IntegrationTypeSpecificData5) error {
+// FromRenderDatadogIntegrationWrapper overwrites any union data inside the Integration_TypeSpecificData as the provided RenderDatadogIntegrationWrapper
+func (t *Integration_TypeSpecificData) FromRenderDatadogIntegrationWrapper(v RenderDatadogIntegrationWrapper) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeIntegrationTypeSpecificData5 performs a merge with any union data inside the Integration_TypeSpecificData, using the provided IntegrationTypeSpecificData5
-func (t *Integration_TypeSpecificData) MergeIntegrationTypeSpecificData5(v IntegrationTypeSpecificData5) error {
+// MergeRenderDatadogIntegrationWrapper performs a merge with any union data inside the Integration_TypeSpecificData, using the provided RenderDatadogIntegrationWrapper
+func (t *Integration_TypeSpecificData) MergeRenderDatadogIntegrationWrapper(v RenderDatadogIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRenderCollectorIntegrationWrapper returns the union data inside the Integration_TypeSpecificData as a RenderCollectorIntegrationWrapper
+func (t Integration_TypeSpecificData) AsRenderCollectorIntegrationWrapper() (RenderCollectorIntegrationWrapper, error) {
+	var body RenderCollectorIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRenderCollectorIntegrationWrapper overwrites any union data inside the Integration_TypeSpecificData as the provided RenderCollectorIntegrationWrapper
+func (t *Integration_TypeSpecificData) FromRenderCollectorIntegrationWrapper(v RenderCollectorIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRenderCollectorIntegrationWrapper performs a merge with any union data inside the Integration_TypeSpecificData, using the provided RenderCollectorIntegrationWrapper
+func (t *Integration_TypeSpecificData) MergeRenderCollectorIntegrationWrapper(v RenderCollectorIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIntegrationTypeSpecificData10 returns the union data inside the Integration_TypeSpecificData as a IntegrationTypeSpecificData10
+func (t Integration_TypeSpecificData) AsIntegrationTypeSpecificData10() (IntegrationTypeSpecificData10, error) {
+	var body IntegrationTypeSpecificData10
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIntegrationTypeSpecificData10 overwrites any union data inside the Integration_TypeSpecificData as the provided IntegrationTypeSpecificData10
+func (t *Integration_TypeSpecificData) FromIntegrationTypeSpecificData10(v IntegrationTypeSpecificData10) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIntegrationTypeSpecificData10 performs a merge with any union data inside the Integration_TypeSpecificData, using the provided IntegrationTypeSpecificData10
+func (t *Integration_TypeSpecificData) MergeIntegrationTypeSpecificData10(v IntegrationTypeSpecificData10) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -5977,6 +6472,32 @@ func (t *PatchIntegration_TypeSpecificData) MergeAzureMetricsIntegrationWrapper(
 	return err
 }
 
+// AsGCPIntegration returns the union data inside the PatchIntegration_TypeSpecificData as a GCPIntegration
+func (t PatchIntegration_TypeSpecificData) AsGCPIntegration() (GCPIntegration, error) {
+	var body GCPIntegration
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGCPIntegration overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided GCPIntegration
+func (t *PatchIntegration_TypeSpecificData) FromGCPIntegration(v GCPIntegration) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGCPIntegration performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided GCPIntegration
+func (t *PatchIntegration_TypeSpecificData) MergeGCPIntegration(v GCPIntegration) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCockroachDBCloudIntegrationWrapper returns the union data inside the PatchIntegration_TypeSpecificData as a CockroachDBCloudIntegrationWrapper
 func (t PatchIntegration_TypeSpecificData) AsCockroachDBCloudIntegrationWrapper() (CockroachDBCloudIntegrationWrapper, error) {
 	var body CockroachDBCloudIntegrationWrapper
@@ -5993,6 +6514,58 @@ func (t *PatchIntegration_TypeSpecificData) FromCockroachDBCloudIntegrationWrapp
 
 // MergeCockroachDBCloudIntegrationWrapper performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided CockroachDBCloudIntegrationWrapper
 func (t *PatchIntegration_TypeSpecificData) MergeCockroachDBCloudIntegrationWrapper(v CockroachDBCloudIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsElasticCloudIntegrationWrapper returns the union data inside the PatchIntegration_TypeSpecificData as a ElasticCloudIntegrationWrapper
+func (t PatchIntegration_TypeSpecificData) AsElasticCloudIntegrationWrapper() (ElasticCloudIntegrationWrapper, error) {
+	var body ElasticCloudIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromElasticCloudIntegrationWrapper overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided ElasticCloudIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) FromElasticCloudIntegrationWrapper(v ElasticCloudIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeElasticCloudIntegrationWrapper performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided ElasticCloudIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) MergeElasticCloudIntegrationWrapper(v ElasticCloudIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInngestIntegrationWrapper returns the union data inside the PatchIntegration_TypeSpecificData as a InngestIntegrationWrapper
+func (t PatchIntegration_TypeSpecificData) AsInngestIntegrationWrapper() (InngestIntegrationWrapper, error) {
+	var body InngestIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInngestIntegrationWrapper overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided InngestIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) FromInngestIntegrationWrapper(v InngestIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInngestIntegrationWrapper performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided InngestIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) MergeInngestIntegrationWrapper(v InngestIntegrationWrapper) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -6029,22 +6602,74 @@ func (t *PatchIntegration_TypeSpecificData) MergeGrafanaDatasourceIntegrationWra
 	return err
 }
 
-// AsPatchIntegrationTypeSpecificData5 returns the union data inside the PatchIntegration_TypeSpecificData as a PatchIntegrationTypeSpecificData5
-func (t PatchIntegration_TypeSpecificData) AsPatchIntegrationTypeSpecificData5() (PatchIntegrationTypeSpecificData5, error) {
-	var body PatchIntegrationTypeSpecificData5
+// AsRenderDatadogIntegrationWrapper returns the union data inside the PatchIntegration_TypeSpecificData as a RenderDatadogIntegrationWrapper
+func (t PatchIntegration_TypeSpecificData) AsRenderDatadogIntegrationWrapper() (RenderDatadogIntegrationWrapper, error) {
+	var body RenderDatadogIntegrationWrapper
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromPatchIntegrationTypeSpecificData5 overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided PatchIntegrationTypeSpecificData5
-func (t *PatchIntegration_TypeSpecificData) FromPatchIntegrationTypeSpecificData5(v PatchIntegrationTypeSpecificData5) error {
+// FromRenderDatadogIntegrationWrapper overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided RenderDatadogIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) FromRenderDatadogIntegrationWrapper(v RenderDatadogIntegrationWrapper) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergePatchIntegrationTypeSpecificData5 performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided PatchIntegrationTypeSpecificData5
-func (t *PatchIntegration_TypeSpecificData) MergePatchIntegrationTypeSpecificData5(v PatchIntegrationTypeSpecificData5) error {
+// MergeRenderDatadogIntegrationWrapper performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided RenderDatadogIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) MergeRenderDatadogIntegrationWrapper(v RenderDatadogIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRenderCollectorIntegrationWrapper returns the union data inside the PatchIntegration_TypeSpecificData as a RenderCollectorIntegrationWrapper
+func (t PatchIntegration_TypeSpecificData) AsRenderCollectorIntegrationWrapper() (RenderCollectorIntegrationWrapper, error) {
+	var body RenderCollectorIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRenderCollectorIntegrationWrapper overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided RenderCollectorIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) FromRenderCollectorIntegrationWrapper(v RenderCollectorIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRenderCollectorIntegrationWrapper performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided RenderCollectorIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) MergeRenderCollectorIntegrationWrapper(v RenderCollectorIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPatchIntegrationTypeSpecificData10 returns the union data inside the PatchIntegration_TypeSpecificData as a PatchIntegrationTypeSpecificData10
+func (t PatchIntegration_TypeSpecificData) AsPatchIntegrationTypeSpecificData10() (PatchIntegrationTypeSpecificData10, error) {
+	var body PatchIntegrationTypeSpecificData10
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPatchIntegrationTypeSpecificData10 overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided PatchIntegrationTypeSpecificData10
+func (t *PatchIntegration_TypeSpecificData) FromPatchIntegrationTypeSpecificData10(v PatchIntegrationTypeSpecificData10) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePatchIntegrationTypeSpecificData10 performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided PatchIntegrationTypeSpecificData10
+func (t *PatchIntegration_TypeSpecificData) MergePatchIntegrationTypeSpecificData10(v PatchIntegrationTypeSpecificData10) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
