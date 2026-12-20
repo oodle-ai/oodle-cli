@@ -5,6 +5,33 @@
 openapi: 3.0.0
 components:
   schemas:
+    AWSAlertDelay:
+      type: object
+      description: |-
+        AWSAlertDelay is the delay at which Oodle evaluates the alerts and the
+        recording rules on aws_ metrics of an instance. The pull settings of each
+        AWS account give the delay that the account needs, and the instance can
+        set its own delay instead.
+      required:
+        - alertDelaySeconds
+        - recommendedAlertDelaySeconds
+        - effectiveAlertDelaySeconds
+      properties:
+        alertDelaySeconds:
+          type: integer
+          description: |-
+            AlertDelaySeconds is the delay that the instance set. 0 means not set:
+            Oodle then uses RecommendedAlertDelaySeconds.
+        effectiveAlertDelaySeconds:
+          type: integer
+          description: EffectiveAlertDelaySeconds is the delay that Oodle uses.
+        recommendedAlertDelaySeconds:
+          type: integer
+          description: |-
+            RecommendedAlertDelaySeconds is the longest delay that the pull
+            settings of the AWS accounts of the instance need. A rule can read
+            the data of every account, so a shorter delay can make a rule read
+            minutes that are not pulled yet.
     AnonymousType1:
       type: object
     AnonymousType2:
@@ -433,6 +460,27 @@ components:
           nullable: true
           items:
             $ref: '#/components/schemas/CloudWatchMetricNameFilter'
+        pullDelaySeconds:
+          type: integer
+          description: |-
+            PullDelaySeconds is how old the newest data is that each pull asks
+            for: 0 for the default of the pull interval (300 for the standard
+            interval, 180 for a shorter one), or whole minutes from 60 to 600.
+            A shorter delay gives newer data, but CloudWatch can still change a
+            value in the first minutes after its period ends. An update without
+            this field keeps the stored delay. A read always returns it.
+          nullable: true
+        pullIntervalSeconds:
+          type: integer
+          description: |-
+            PullIntervalSeconds is how often Oodle pulls the metrics of the
+            account: 60, 120 or 300 (the standard interval). A shorter interval
+            gives newer data and lets alerts on the metrics of the account run
+            with a shorter delay. Each pull is a GetMetricData request that AWS
+            bills, so the AWS bill for the pull is 300 / PullIntervalSeconds
+            times the bill of the standard interval. An update without this
+            field keeps the stored interval. A read always returns it.
+          nullable: true
         regions:
           type: array
           nullable: true
@@ -1520,10 +1568,15 @@ components:
             - $ref: '#/components/schemas/CloudWatchMetricPullIntegrationWrapper'
             - $ref: '#/components/schemas/ConfluentCloudIntegrationWrapper'
             - $ref: '#/components/schemas/AzureMetricsIntegrationWrapper'
+            - $ref: '#/components/schemas/GCPIntegration'
             - $ref: '#/components/schemas/CockroachDBCloudIntegrationWrapper'
+            - $ref: '#/components/schemas/ElasticCloudIntegrationWrapper'
+            - $ref: '#/components/schemas/InngestIntegrationWrapper'
             - $ref: '#/components/schemas/GrafanaDatasourceIntegrationWrapper'
+            - $ref: '#/components/schemas/RenderDatadogIntegrationWrapper'
+            - $ref: '#/components/schemas/RenderCollectorIntegrationWrapper'
             - type: object
-              description: Type-specific config for integration variants not yet typed in this spec (Grafana, GCP, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
+              description: Type-specific config for integration variants not yet typed in this spec (Grafana, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
               additionalProperties: true
     CreateJobRequest:
       type: object
@@ -2315,6 +2368,62 @@ components:
           type: string
         type:
           type: string
+    ElasticCloudIntegration:
+      type: object
+      description: |-
+        ElasticCloudIntegration is the API-facing config for one Elastic Cloud
+        deployment. It logs in with Username and Password, or with APIKey. Password
+        and APIKey are write-only: they are accepted on create and update but never
+        returned in plaintext.
+      properties:
+        accountName:
+          type: string
+          description: |-
+            AccountName identifies the deployment. Each series gets it as the
+            deployment_name label. Required.
+        apiKey:
+          type: string
+          description: |-
+            APIKey is an encoded Elasticsearch API key (base64 of "id:api_key"),
+            with the same privileges. Give it in place of Username and Password.
+            An Elastic Cloud console API key does not work: it is for the
+            deployment management API, not for the Elasticsearch APIs.
+        deploymentUrl:
+          type: string
+          description: DeploymentURL is the HTTPS Elasticsearch endpoint of the deployment.
+        detailedIndexStats:
+          type: boolean
+        indexStats:
+          type: boolean
+        password:
+          type: string
+        pendingTaskStats:
+          type: boolean
+        primaryShardGracefulTimeout:
+          type: boolean
+        primaryShardStats:
+          type: boolean
+        shardAllocationStats:
+          type: boolean
+        slmStats:
+          type: boolean
+        tags:
+          type: array
+          description: Tags are "key:value" labels to add to each series.
+          nullable: true
+          items:
+            type: string
+        username:
+          type: string
+          description: |-
+            Username and Password are the credentials of a read-only Elasticsearch
+            user with the `monitor` cluster privilege (and `read_slm` for the
+            snapshot lifecycle stats).
+    ElasticCloudIntegrationWrapper:
+      type: object
+      properties:
+        elasticCloudIntegration:
+          $ref: '#/components/schemas/ElasticCloudIntegration'
     EmailConfig:
       type: object
       description: EmailConfig configures notifications via mail.
@@ -2963,6 +3072,102 @@ components:
           type: string
         version:
           type: integer
+    GCPIntegration:
+      type: object
+      description: |-
+        GCPIntegration is the API-facing config of a GCP metric-pull integration.
+        An integration that Oodle creates now holds one project.
+      properties:
+        projects:
+          type: array
+          description: Projects are the GCP projects of the integration.
+          nullable: true
+          items:
+            $ref: '#/components/schemas/GCPProject'
+    GCPMetricNameFilter:
+      type: object
+      description: |-
+        GCPMetricNameFilter limits the metrics that Oodle pulls from one Cloud
+        Monitoring service. Exactly one of IncludeOnly and ExcludeOnly has patterns.
+        A pattern matches the full Oodle metric name (for example
+        gcp_gce_instance_cpu_utilization), case is ignored, `*` matches zero or more
+        characters and `?` matches one character. For a distribution metric, the
+        pattern matches the name without the _bucket, _sum, _count, _avg, _p95 and
+        _p99 suffixes: Oodle pulls a distribution whole or not at all.
+      required:
+        - service
+      properties:
+        excludeOnly:
+          type: array
+          description: |-
+            ExcludeOnly drops the metrics whose Oodle metric name matches a
+            pattern.
+          nullable: true
+          items:
+            type: string
+        includeOnly:
+          type: array
+          description: |-
+            IncludeOnly keeps only the metrics whose Oodle metric name matches a
+            pattern.
+          nullable: true
+          items:
+            type: string
+        service:
+          type: string
+          description: |-
+            Service is a Cloud Monitoring service, for example
+            compute.googleapis.com.
+    GCPProject:
+      type: object
+      description: |-
+        GCPProject is one GCP project that Oodle pulls Cloud Monitoring metrics
+        from.
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+          description: CreatedAt is when the project was added.
+        customerServiceAccount:
+          type: string
+          description: |-
+            CustomerServiceAccount is the address of the service account in the
+            project that Oodle impersonates to read Cloud Monitoring.
+        metricNameFilters:
+          type: array
+          description: |-
+            MetricNameFilters limits the metrics pulled from each service, with at
+            most one filter for each service. When services is not empty, each
+            filter must name one of them. An update without this field keeps the
+            stored filters, and an empty list removes them.
+          nullable: true
+          items:
+            $ref: '#/components/schemas/GCPMetricNameFilter'
+        oodlePrincipal:
+          type: string
+          description: |-
+            OodlePrincipal is the Oodle service account that the customer service
+            account grants the Service Account Token Creator role to. Oodle sets it.
+        project:
+          type: string
+          description: Project is the ID of the GCP project, not its number or display name.
+        services:
+          type: array
+          description: |-
+            Services limits collection to these Cloud Monitoring services, given
+            as the start of their metric types (compute.googleapis.com,
+            kubernetes.io). An empty list collects from every service. An update
+            without this field keeps the stored services.
+          nullable: true
+          items:
+            type: string
+        status:
+          type: string
+          description: Status is the collection status of the project, set by Oodle.
+        updatedAt:
+          type: string
+          format: date-time
+          description: UpdatedAt is when the status of the project last changed.
     GetDashboardResponse:
       type: object
       properties:
@@ -3143,6 +3348,29 @@ components:
           type: string
         type:
           type: string
+    InngestIntegration:
+      type: object
+      description: |-
+        InngestIntegration is the API-facing config for an Inngest integration. One
+        record is one Inngest environment and its export key. ApiKey is write-only:
+        it is accepted on create and update but never returned in plaintext. A mask is
+        returned instead.
+      properties:
+        accountName:
+          type: string
+          description: AccountName is the label for this environment in the UI list. Required.
+        apiKey:
+          type: string
+        environment:
+          type: string
+          description: |-
+            Environment is the environment slug that ends the export path, for
+            example "production".
+    InngestIntegrationWrapper:
+      type: object
+      properties:
+        inngestIntegration:
+          $ref: '#/components/schemas/InngestIntegration'
     InputScore:
       type: object
       description: |-
@@ -3246,10 +3474,15 @@ components:
             - $ref: '#/components/schemas/CloudWatchMetricPullIntegrationWrapper'
             - $ref: '#/components/schemas/ConfluentCloudIntegrationWrapper'
             - $ref: '#/components/schemas/AzureMetricsIntegrationWrapper'
+            - $ref: '#/components/schemas/GCPIntegration'
             - $ref: '#/components/schemas/CockroachDBCloudIntegrationWrapper'
+            - $ref: '#/components/schemas/ElasticCloudIntegrationWrapper'
+            - $ref: '#/components/schemas/InngestIntegrationWrapper'
             - $ref: '#/components/schemas/GrafanaDatasourceIntegrationWrapper'
+            - $ref: '#/components/schemas/RenderDatadogIntegrationWrapper'
+            - $ref: '#/components/schemas/RenderCollectorIntegrationWrapper'
             - type: object
-              description: Type-specific config for integration variants not yet typed in this spec (Grafana, GCP, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
+              description: Type-specific config for integration variants not yet typed in this spec (Grafana, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
               additionalProperties: true
         updatedAt:
           type: string
@@ -4664,10 +4897,15 @@ components:
             - $ref: '#/components/schemas/CloudWatchMetricPullIntegrationWrapper'
             - $ref: '#/components/schemas/ConfluentCloudIntegrationWrapper'
             - $ref: '#/components/schemas/AzureMetricsIntegrationWrapper'
+            - $ref: '#/components/schemas/GCPIntegration'
             - $ref: '#/components/schemas/CockroachDBCloudIntegrationWrapper'
+            - $ref: '#/components/schemas/ElasticCloudIntegrationWrapper'
+            - $ref: '#/components/schemas/InngestIntegrationWrapper'
             - $ref: '#/components/schemas/GrafanaDatasourceIntegrationWrapper'
+            - $ref: '#/components/schemas/RenderDatadogIntegrationWrapper'
+            - $ref: '#/components/schemas/RenderCollectorIntegrationWrapper'
             - type: object
-              description: Type-specific config for integration variants not yet typed in this spec (Grafana, GCP, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
+              description: Type-specific config for integration variants not yet typed in this spec (Grafana, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
               additionalProperties: true
     Project:
       type: object
@@ -4814,6 +5052,19 @@ components:
           type: string
         version:
           type: integer
+    PutAWSAlertDelayRequest:
+      type: object
+      description: |-
+        PutAWSAlertDelayRequest sets the delay of the alerts on aws_ metrics of an
+        instance.
+      required:
+        - alertDelaySeconds
+      properties:
+        alertDelaySeconds:
+          type: integer
+          description: |-
+            AlertDelaySeconds is whole minutes from 60 to 1800, or 0 to remove
+            the delay of the instance and use the recommended delay.
     RecordingRule:
       type: object
       description: |-
@@ -5013,6 +5264,65 @@ components:
       properties:
         name:
           type: string
+    RenderCollectorIntegration:
+      type: object
+      description: |-
+        RenderCollectorIntegration is one OpenTelemetry Collector stack in the
+        customer's AWS account. The collector gets the Render metrics stream and
+        sends it to Datadog and Oodle.
+      properties:
+        apiKeyId:
+          type: string
+          description: |-
+            ApiKeyId is the ID of the Oodle API key that the stack has. The
+            collector accepts only this key from Render, so the tile shows the
+            same key for the Render streams. It is the ID, never the key.
+        datadogSite:
+          type: string
+          description: DatadogSite is the Datadog site host, for example `us5.datadoghq.com`.
+        hostName:
+          type: string
+          description: HostName is the host that Render sends the metrics stream to.
+        instanceType:
+          type: string
+          description: InstanceType is the EC2 instance type of the collector.
+        region:
+          type: string
+          description: Region is the AWS region of the stack, for example `us-east-1`.
+        stackName:
+          type: string
+          description: StackName is the CloudFormation stack name.
+        templateVersion:
+          type: string
+          description: |-
+            TemplateVersion is the version of the CloudFormation template that
+            launched the stack, for example `v1`. The tile compares it with the
+            current template to show that an update is available.
+    RenderCollectorIntegrationWrapper:
+      type: object
+      properties:
+        renderCollectorIntegration:
+          $ref: '#/components/schemas/RenderCollectorIntegration'
+    RenderDatadogIntegration:
+      type: object
+      description: |-
+        RenderDatadogIntegration is the Datadog account that gets a copy of the
+        Render logs that Oodle receives.
+      properties:
+        apiKey:
+          type: string
+          description: |-
+            ApiKey is a Datadog organization API key. It is write-only: a
+            response has `********` in its place. Send `********` back to keep the
+            stored key.
+        site:
+          type: string
+          description: Site is the Datadog site host, for example `us5.datadoghq.com`.
+    RenderDatadogIntegrationWrapper:
+      type: object
+      properties:
+        renderDatadogIntegration:
+          $ref: '#/components/schemas/RenderDatadogIntegration'
     RowComparison:
       type: object
       description: |-
@@ -9121,7 +9431,7 @@ paths:
         - Integrations
       summary: List Integrations
       description: |-
-        Returns all integrations for the given instance, including type, name, status, API key, collector domains, and categories.
+        Returns all integrations for the given instance, including type, name, status, collector domains, and categories. Oodle masks saved Grafana API keys for callers with read-only access.
 
         **Required role:** Viewer, Editor, or Admin
       operationId: listIntegrations
@@ -9266,7 +9576,7 @@ paths:
         - Integrations
       summary: Get Integration
       description: |-
-        Get an integration by ID.
+        Get an integration by ID. Oodle masks the saved Grafana API key for callers with read-only access.
 
         **Required role:** Viewer, Editor, or Admin
       operationId: getIntegrationsById
@@ -9425,6 +9735,100 @@ paths:
               schema:
                 $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
         "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/integrations/aws/alert-delay:
+    get:
+      tags:
+        - Integrations
+      summary: List Alert Delay
+      description: |-
+        Get the delay at which Oodle evaluates the alerts and recording rules on `aws_*` metrics of the instance: the delay that the instance set, and the delay that the pull settings of its AWS accounts need.
+
+        **Required role:** Viewer, Editor, or Admin
+      operationId: listAlertDelay
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AWSAlertDelay'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+    put:
+      tags:
+        - Integrations
+      summary: Update Alert Delay
+      description: |-
+        Set the delay of the alerts on `aws_*` metrics of the instance, or send 0 to use the delay that the pull settings of its AWS accounts need. A delay shorter than that can make alerts read minutes that are not pulled yet.
+
+        **Required role:** Viewer, Editor, or Admin
+      operationId: updateAlertDelay
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutAWSAlertDelayRequest'
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AWSAlertDelay'
+        "400":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "401":
           description: ""
           content:
             application/json:
@@ -12449,6 +12853,7 @@ paths:
       tags:
         - GenAI LLM Connections
       summary: List LLM connections
+      description: Oodle masks custom base URLs for callers with read-only access.
       operationId: listGenaiLlmConnections
       parameters:
         - name: instance
@@ -13821,6 +14226,7 @@ paths:
       tags:
         - GenAI Webhooks
       summary: List webhooks
+      description: Oodle masks the webhook URL and request template for callers with read-only access.
       operationId: listGenaiWebhooks
       parameters:
         - name: instance
@@ -13952,6 +14358,7 @@ paths:
       tags:
         - GenAI Webhooks
       summary: Get a webhook
+      description: Oodle masks the webhook URL and request template for callers with read-only access.
       operationId: getGenaiWebhook
       parameters:
         - name: instance
@@ -15703,7 +16110,8 @@ paths:
       tags:
         - Notifiers
       summary: List Notifiers
-      description: |2-
+      description: |-
+        Oodle masks credentials and omits custom webhook payloads and optional API URLs when the caller lacks permission to edit notifiers.
 
         **Required role:** Viewer, Editor, or Admin
       operationId: listNotifiers
@@ -15857,7 +16265,8 @@ paths:
       tags:
         - Notifiers
       summary: Get Notifier
-      description: |2-
+      description: |-
+        Oodle masks credentials and omits custom webhook payloads and optional API URLs when the caller lacks permission to edit notifiers.
 
         **Required role:** Viewer, Editor, or Admin
       operationId: getNotifiersById
@@ -16443,7 +16852,8 @@ paths:
       tags:
         - Synthetic Monitors
       summary: List Synthetic Monitors
-      description: |2-
+      description: |-
+        Oodle masks HTTP request URLs, bodies, header values, passwords, and bearer tokens when the caller lacks permission to edit synthetic monitors. This also applies to multistep checks.
 
         **Required role:** Viewer, Editor, or Admin
       operationId: listSyntheticMonitorsOp
@@ -16583,7 +16993,8 @@ paths:
       tags:
         - Synthetic Monitors
       summary: Get Synthetic Monitor
-      description: |2-
+      description: |-
+        Oodle masks HTTP request URLs, bodies, header values, passwords, and bearer tokens when the caller lacks permission to edit synthetic monitors. This also applies to multistep checks.
 
         **Required role:** Viewer, Editor, or Admin
       operationId: getSyntheticMonitorsById
