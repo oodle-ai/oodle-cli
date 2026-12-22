@@ -146,13 +146,13 @@ window, service, env, warning_percent, interval_secs and labels:
   service: checkout
   window: 7d
   target_percent: 99.9
-  good_expr: sum(increase(http_requests_total{service="checkout",code!~"5.."}[7d]))
-  total_expr: sum(increase(http_requests_total{service="checkout"}[7d]))
+  good_expr: sum_over_time((sum(increase(http_requests_total{service="checkout",code!~"5.."}[5m])) or vector(0))[7d:5m])
+  total_expr: sum_over_time((sum(increase(http_requests_total{service="checkout"}[5m])) or vector(0))[7d:5m])
 
-Each expression must return one series with no labels, and each range must be
-the window. A window above 7d needs a subquery whose step is the inner range:
-
-  sum_over_time((sum(increase(http_requests_total[5m])) or vector(0))[30d:5m])
+Each expression must return one series with no labels. Count 5 minutes and add
+them up over the window, with a step equal to the inner range. A plain range
+such as increase(http_requests_total[7d]) is slower, and it cannot read more
+than 7 days.
 
 Oodle gives the SLO its ID. The first value comes a few minutes later.`,
 		Example: `  oodle slos create -f slo.yaml --dry-run
