@@ -511,8 +511,8 @@ name: Checkout availability
 service: checkout
 window: 7d
 target_percent: 99.9
-good_expr: sum(increase(http_requests_total{service="checkout",code!~"5.."}[7d]))
-total_expr: sum(increase(http_requests_total{service="checkout"}[7d]))
+good_expr: sum_over_time((sum(increase(http_requests_total{service="checkout",code!~"5.."}[5m])) or vector(0))[7d:5m])
+total_expr: sum_over_time((sum(increase(http_requests_total{service="checkout"}[5m])) or vector(0))[7d:5m])
 ```
 
 ```bash
