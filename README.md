@@ -492,6 +492,38 @@ oodle recording-rules apply -f rules.yaml --dry-run
 sloth generate -i slo.yaml --disable-alerts | oodle recording-rules apply -f - --prune
 ```
 
+### SLOs — `oodle slos`
+
+Alias: `slo`. An SLO is the share of good events in a rolling window, and
+the target for that share. Oodle keeps it as a group of recording rules.
+
+| Subcommand              | Description                                            |
+|-------------------------|--------------------------------------------------------|
+| `list`                  | List SLOs (`--service`)                                |
+| `get <id>`              | Get an SLO                                             |
+| `create -f <file>`      | Create an SLO (`--dry-run` checks it only)             |
+| `update <id> -f <file>` | Replace an SLO (`--dry-run` checks it only)            |
+| `delete <id>`           | Delete an SLO and its recording rules                  |
+
+```yaml
+# slo.yaml
+name: Checkout availability
+service: checkout
+window: 7d
+target_percent: 99.9
+good_expr: sum(increase(http_requests_total{service="checkout",code!~"5.."}[7d]))
+total_expr: sum(increase(http_requests_total{service="checkout"}[7d]))
+```
+
+```bash
+oodle slos create -f slo.yaml --dry-run
+oodle slos create -f slo.yaml
+oodle slos list --service checkout
+```
+
+An SLO that the Datadog migration made cannot change here, because the next
+migration would write over the change. Change it in Datadog and migrate again.
+
 ### Metrics — `oodle metrics`
 
 Alias: `metric`. Inspect metrics, labels, and label values.
