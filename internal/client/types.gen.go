@@ -1302,6 +1302,17 @@ type CreateRecordingRuleRequest struct {
 	RecordingRule RecordingRule `json:"recording_rule"`
 }
 
+// CreateSLORequest CreateSLORequest is the body of a create request.
+type CreateSLORequest struct {
+	// DryRun DryRun checks the SLO and stores nothing. A valid SLO gives an empty
+	// response, and an SLO that is not valid gives an error.
+	DryRun *bool `json:"dry_run,omitempty"`
+
+	// Slo SLO is a service level objective: the share of good events in a rolling
+	// window, and the target for that share.
+	Slo SLO `json:"slo"`
+}
+
 // CreateScoreRequest CreateScoreRequest attaches a score to a trace or a single
 // observation within it.
 type CreateScoreRequest struct {
@@ -3539,6 +3550,88 @@ type RunScoreAggregate struct {
 	Values *map[string]int `json:"values,omitempty"`
 }
 
+// SLO SLO is a service level objective: the share of good events in a rolling
+// window, and the target for that share.
+type SLO struct {
+	// CreatedAt CreatedAt is when the SLO was created.
+	CreatedAt *time.Time `json:"created_at,omitempty"`
+
+	// Env Env is the environment that the SLO is for. An SLO without one
+	// shows in every environment.
+	Env *string `json:"env,omitempty"`
+
+	// GoodExpr GoodExpr is the PromQL that counts the good events in the window. It
+	// must return one series with no labels, and each range must be the
+	// window. A window above 7d needs a subquery, such as
+	// sum_over_time((sum(increase(x[5m])))[30d:5m]).
+	GoodExpr string `json:"good_expr"`
+
+	// Id ID is the unique ID that Oodle gives the SLO when it creates it.
+	// It is the slo_id label of the recorded metrics and never changes.
+	// Oodle ignores it in a create request.
+	Id *string `json:"id,omitempty"`
+
+	// IntervalSecs IntervalSecs is how often Oodle calculates the SLO, in seconds. The
+	// default is 60 and the longest is 300. It is always 300 for a window
+	// above 7d.
+	IntervalSecs *int `json:"interval_secs,omitempty"`
+
+	// Kind Kind is "events" or "time_slice". Only the Datadog migration makes
+	// time_slice SLOs. Oodle ignores it in a request.
+	Kind *string `json:"kind,omitempty"`
+
+	// Labels Labels are more labels of the SLO, such as its team. They are on the
+	// oodle_slo_info metric only.
+	Labels *map[string]string `json:"labels,omitempty"`
+
+	// Name Name is the display name of the SLO.
+	Name string `json:"name"`
+
+	// RecordingRuleIds RecordingRuleIDs are the recording rules of the SLO, in the order
+	// that they run. Oodle ignores them in a request.
+	RecordingRuleIds *[]string `json:"recording_rule_ids,omitempty"`
+
+	// Service Service is the service that the SLO is for, as the service catalog
+	// names it. The SLO shows on the page of that service.
+	Service *string `json:"service,omitempty"`
+
+	// Source Source is "oodle", or "datadog" for an SLO that the Datadog migration
+	// made. An SLO from Datadog cannot change here, because the next
+	// migration would write over the change. Oodle ignores it in a request.
+	Source *string `json:"source,omitempty"`
+
+	// TargetPercent TargetPercent is the target, such as 99.9. It is above 0 and below
+	// 100.
+	TargetPercent float32 `json:"target_percent"`
+
+	// TotalExpr TotalExpr is the PromQL that counts all events in the window, with
+	// the same rules as GoodExpr. A time_slice SLO has none.
+	TotalExpr string `json:"total_expr"`
+
+	// UpdatedAt UpdatedAt is when the SLO was last changed.
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+
+	// WarningPercent WarningPercent is an optional target above TargetPercent. The SLO
+	// shows a warning below it.
+	WarningPercent *float32 `json:"warning_percent,omitempty"`
+
+	// Window Window is the rolling window, such as 7d or 30d. It is from 1h to 90d,
+	// and the default is 7d.
+	Window *string `json:"window,omitempty"`
+}
+
+// SLOListResponse SLOListResponse holds the SLOs of an instance.
+type SLOListResponse struct {
+	Slos *[]SLO `json:"slos"`
+}
+
+// SLOResponse SLOResponse holds one SLO. It is empty for a dry run.
+type SLOResponse struct {
+	// Slo SLO is a service level objective: the share of good events in a rolling
+	// window, and the target for that share.
+	Slo *SLO `json:"slo,omitempty"`
+}
+
 // SamplingRule SamplingRule is the API model of a trace sampling rule.
 type SamplingRule struct {
 	Description *string `json:"description,omitempty"`
@@ -4654,6 +4747,16 @@ type UpdateRecordingRuleRequest struct {
 	RecordingRule RecordingRule `json:"recording_rule"`
 }
 
+// UpdateSLORequest UpdateSLORequest is the body of an update request.
+type UpdateSLORequest struct {
+	// DryRun DryRun checks the SLO and stores nothing.
+	DryRun *bool `json:"dry_run,omitempty"`
+
+	// Slo SLO is a service level objective: the share of good events in a rolling
+	// window, and the target for that share.
+	Slo SLO `json:"slo"`
+}
+
 // UpdateUserRequest UpdateUserRequest is the request body for updating a
 // user within the organization.
 type UpdateUserRequest struct {
@@ -5712,6 +5815,12 @@ type CreateRecordingRuleJSONRequestBody = CreateRecordingRuleRequest
 
 // UpdateRecordingRuleJSONRequestBody defines body for UpdateRecordingRule for application/json ContentType.
 type UpdateRecordingRuleJSONRequestBody = UpdateRecordingRuleRequest
+
+// CreateSloJSONRequestBody defines body for CreateSlo for application/json ContentType.
+type CreateSloJSONRequestBody = CreateSLORequest
+
+// UpdateSloJSONRequestBody defines body for UpdateSlo for application/json ContentType.
+type UpdateSloJSONRequestBody = UpdateSLORequest
 
 // CreateSyntheticMonitorsJSONRequestBody defines body for CreateSyntheticMonitors for application/json ContentType.
 type CreateSyntheticMonitorsJSONRequestBody = SyntheticMonitor

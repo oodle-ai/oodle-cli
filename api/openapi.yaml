@@ -1736,6 +1736,19 @@ components:
             empty response, and a rule that is not valid gives an error.
         recording_rule:
           $ref: '#/components/schemas/RecordingRule'
+    CreateSLORequest:
+      type: object
+      description: CreateSLORequest is the body of a create request.
+      required:
+        - slo
+      properties:
+        dry_run:
+          type: boolean
+          description: |-
+            DryRun checks the SLO and stores nothing. A valid SLO gives an empty
+            response, and an SLO that is not valid gives an error.
+        slo:
+          $ref: '#/components/schemas/SLO'
     CreateScoreRequest:
       type: object
       description: |-
@@ -5480,6 +5493,124 @@ components:
           nullable: true
           additionalProperties:
             type: integer
+    SLO:
+      type: object
+      description: |-
+        SLO is a service level objective: the share of good events in a rolling
+        window, and the target for that share.
+      required:
+        - name
+        - target_percent
+        - good_expr
+        - total_expr
+      properties:
+        created_at:
+          type: string
+          format: date-time
+          description: CreatedAt is when the SLO was created.
+          nullable: true
+        env:
+          type: string
+          description: |-
+            Env is the environment that the SLO is for. An SLO without one
+            shows in every environment.
+        good_expr:
+          type: string
+          description: |-
+            GoodExpr is the PromQL that counts the good events in the window. It
+            must return one series with no labels, and each range must be the
+            window. A window above 7d needs a subquery, such as
+            sum_over_time((sum(increase(x[5m])))[30d:5m]).
+        id:
+          type: string
+          description: |-
+            ID is the unique ID that Oodle gives the SLO when it creates it.
+            It is the slo_id label of the recorded metrics and never changes.
+            Oodle ignores it in a create request.
+        interval_secs:
+          type: integer
+          description: |-
+            IntervalSecs is how often Oodle calculates the SLO, in seconds. The
+            default is 60 and the longest is 300. It is always 300 for a window
+            above 7d.
+        kind:
+          type: string
+          description: |-
+            Kind is "events" or "time_slice". Only the Datadog migration makes
+            time_slice SLOs. Oodle ignores it in a request.
+        labels:
+          type: object
+          description: |-
+            Labels are more labels of the SLO, such as its team. They are on the
+            oodle_slo_info metric only.
+          nullable: true
+          additionalProperties:
+            type: string
+        name:
+          type: string
+          description: Name is the display name of the SLO.
+        recording_rule_ids:
+          type: array
+          description: |-
+            RecordingRuleIDs are the recording rules of the SLO, in the order
+            that they run. Oodle ignores them in a request.
+          nullable: true
+          items:
+            type: string
+        service:
+          type: string
+          description: |-
+            Service is the service that the SLO is for, as the service catalog
+            names it. The SLO shows on the page of that service.
+        source:
+          type: string
+          description: |-
+            Source is "oodle", or "datadog" for an SLO that the Datadog migration
+            made. An SLO from Datadog cannot change here, because the next
+            migration would write over the change. Oodle ignores it in a request.
+        target_percent:
+          type: number
+          description: |-
+            TargetPercent is the target, such as 99.9. It is above 0 and below
+            100.
+        total_expr:
+          type: string
+          description: |-
+            TotalExpr is the PromQL that counts all events in the window, with
+            the same rules as GoodExpr. A time_slice SLO has none.
+        updated_at:
+          type: string
+          format: date-time
+          description: UpdatedAt is when the SLO was last changed.
+          nullable: true
+        warning_percent:
+          type: number
+          description: |-
+            WarningPercent is an optional target above TargetPercent. The SLO
+            shows a warning below it.
+          nullable: true
+        window:
+          type: string
+          description: |-
+            Window is the rolling window, such as 7d or 30d. It is from 1h to 90d,
+            and the default is 7d.
+    SLOListResponse:
+      type: object
+      description: SLOListResponse holds the SLOs of an instance.
+      required:
+        - slos
+      properties:
+        slos:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/SLO'
+    SLOResponse:
+      type: object
+      description: SLOResponse holds one SLO. It is empty for a dry run.
+      properties:
+        slo:
+          $ref: '#/components/schemas/SLO'
     SamplingRule:
       type: object
       description: SamplingRule is the API model of a trace sampling rule.
@@ -7427,6 +7558,17 @@ components:
           description: DryRun checks the rule and stores nothing.
         recording_rule:
           $ref: '#/components/schemas/RecordingRule'
+    UpdateSLORequest:
+      type: object
+      description: UpdateSLORequest is the body of an update request.
+      required:
+        - slo
+      properties:
+        dry_run:
+          type: boolean
+          description: DryRun checks the SLO and stores nothing.
+        slo:
+          $ref: '#/components/schemas/SLO'
     UpdateUserRequest:
       type: object
       description: |-
@@ -16836,6 +16978,277 @@ paths:
               schema:
                 $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
         "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/slos:
+    get:
+      tags:
+        - SLOs
+      summary: List SLOs
+      operationId: listSlos
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLOListResponse'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+    post:
+      tags:
+        - SLOs
+      summary: Create an SLO
+      operationId: createSlo
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSLORequest'
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLOResponse'
+        "400":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "409":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "502":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/slos/{id}:
+    delete:
+      tags:
+        - SLOs
+      summary: Delete an SLO
+      operationId: deleteSlo
+      parameters:
+        - name: id
+          in: path
+          description: ID of the SLO, which is the slo_id label of its metrics.
+          required: true
+          schema:
+            type: string
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "502":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+    get:
+      tags:
+        - SLOs
+      summary: Get an SLO
+      operationId: getSlo
+      parameters:
+        - name: id
+          in: path
+          description: ID of the SLO, which is the slo_id label of its metrics.
+          required: true
+          schema:
+            type: string
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLOResponse'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+    put:
+      tags:
+        - SLOs
+      summary: Update an SLO
+      operationId: updateSlo
+      parameters:
+        - name: id
+          in: path
+          description: ID of the SLO, which is the slo_id label of its metrics.
+          required: true
+          schema:
+            type: string
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSLORequest'
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLOResponse'
+        "400":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "409":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "502":
           description: ""
           content:
             application/json:
