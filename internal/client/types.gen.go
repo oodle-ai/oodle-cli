@@ -1308,6 +1308,11 @@ type CreateSLORequest struct {
 	// response, and an SLO that is not valid gives an error.
 	DryRun *bool `json:"dry_run,omitempty"`
 
+	// RequestId RequestID is an optional UUID that the client makes for one new SLO. A
+	// create that comes again with it changes that SLO and makes no second
+	// one, so a client can safely send a request again.
+	RequestId *string `json:"request_id,omitempty"`
+
 	// Slo SLO is a service level objective: the share of good events in a rolling
 	// window, and the target for that share.
 	Slo SLO `json:"slo"`
@@ -5122,6 +5127,106 @@ type OodleApiServerAppsOauthModelsProtectedResourceMetadataResponse struct {
 	ScopesSupported        *[]string `json:"scopes_supported,omitempty"`
 }
 
+// OodleApiServerAppsSiemRuleList RuleList holds the detection rules of the instance.
+type OodleApiServerAppsSiemRuleList struct {
+	Rules *[]OodleSiemRule `json:"rules"`
+}
+
+// OodleApiServerAppsSiemSignalList SignalList is one page of signals.
+type OodleApiServerAppsSiemSignalList struct {
+	Signals *[]OodleSiemSignal `json:"signals"`
+
+	// Total Total is the number of signals that match, on all pages.
+	Total int `json:"total"`
+}
+
+// OodleApiServerAppsSiemUpdateSignalsRequest UpdateSignalsRequest changes one or more signals in the same way.
+type OodleApiServerAppsSiemUpdateSignalsRequest struct {
+	Assignee    *string `json:"assignee,omitempty"`
+	CloseReason *string `json:"closeReason,omitempty"`
+
+	// Ids IDs are the signals to change.
+	Ids    *[]string `json:"ids"`
+	Note   *string   `json:"note,omitempty"`
+	Status *string   `json:"status,omitempty"`
+}
+
+// OodleApiServerAppsSiemUpdateSignalsResponse UpdateSignalsResponse counts the signals of an update.
+type OodleApiServerAppsSiemUpdateSignalsResponse struct {
+	// Skipped Skipped are signals that cannot open again, because a newer signal
+	// of the same rule and entity is open.
+	Skipped int `json:"skipped"`
+	Updated int `json:"updated"`
+}
+
+// OodleSiemCustomRule CustomRule is the query of a customer rule.
+type OodleSiemCustomRule struct {
+	// DistinctField DistinctField, when set, makes the threshold count its distinct
+	// values and not the events.
+	DistinctField *string `json:"distinctField,omitempty"`
+	GroupBy       string  `json:"groupBy"`
+	IndexPattern  string  `json:"indexPattern"`
+	Query         string  `json:"query"`
+	WindowMinutes int     `json:"windowMinutes"`
+}
+
+// OodleSiemRule Rule describes one detection.
+type OodleSiemRule struct {
+	BuiltIn   bool    `json:"builtIn"`
+	CreatedBy *string `json:"createdBy,omitempty"`
+
+	// Custom CustomRule is the query of a customer rule.
+	Custom      *OodleSiemCustomRule `json:"custom,omitempty"`
+	Description string               `json:"description"`
+	Enabled     bool                 `json:"enabled"`
+	Id          string               `json:"id"`
+	Name        string               `json:"name"`
+
+	// NextSteps NextSteps tells the reader what to do about a signal.
+	NextSteps string    `json:"nextSteps"`
+	Severity  string    `json:"severity"`
+	Sources   *[]string `json:"sources"`
+	Tactic    string    `json:"tactic"`
+	Technique string    `json:"technique"`
+
+	// Threshold Threshold is the number of events, or of distinct values, in one
+	// window that makes a signal.
+	Threshold int `json:"threshold"`
+
+	// ThresholdLabel ThresholdLabel says what Threshold counts.
+	ThresholdLabel string     `json:"thresholdLabel"`
+	UpdatedAt      *time.Time `json:"updatedAt,omitempty"`
+}
+
+// OodleSiemSignal Signal is a stored detection that a person triages. New detections of
+// the same rule and entity add to the open signal.
+type OodleSiemSignal struct {
+	Activity    interface{} `json:"activity,omitempty"`
+	Assignee    *string     `json:"assignee,omitempty"`
+	CloseReason *string     `json:"closeReason,omitempty"`
+	Entity      string      `json:"entity"`
+	EntityType  string      `json:"entityType"`
+	EventCount  int         `json:"eventCount"`
+
+	// Evidence Evidence and Activity are set only when one signal is read.
+	Evidence     interface{} `json:"evidence,omitempty"`
+	FirstSeen    time.Time   `json:"firstSeen"`
+	Id           string      `json:"id"`
+	IndexPattern string      `json:"indexPattern"`
+	LastSeen     time.Time   `json:"lastSeen"`
+	LogQuery     string      `json:"logQuery"`
+	NextSteps    *string     `json:"nextSteps,omitempty"`
+	Proxy        *string     `json:"proxy,omitempty"`
+	RuleId       string      `json:"ruleId"`
+	RuleName     string      `json:"ruleName"`
+	Severity     string      `json:"severity"`
+	Source       string      `json:"source"`
+	Status       string      `json:"status"`
+	Tactic       string      `json:"tactic"`
+	Technique    string      `json:"technique"`
+	Title        string      `json:"title"`
+}
+
 // OodleUtilHttputilsModelsError defines model for oodle_util_httputils_models_Error.
 type OodleUtilHttputilsModelsError struct {
 	Cause        *string `json:"cause,omitempty"`
@@ -5583,6 +5688,39 @@ type ListRecordingRulesParams struct {
 	PageToken *string `form:"page.token,omitempty" json:"page.token,omitempty"`
 }
 
+// ListSiemSignalsParams defines parameters for ListSiemSignals.
+type ListSiemSignalsParams struct {
+	// Assignee Email of the person that the signal is assigned to.
+	Assignee *string `form:"assignee,omitempty" json:"assignee,omitempty"`
+
+	// Entity Exact entity of the signal, such as an IP address, a user or a host.
+	Entity *string `form:"entity,omitempty" json:"entity,omitempty"`
+
+	// From Start of the time range, in epoch milliseconds. Default: 24 hours before the end. The range can be 90 days.
+	From *int64 `form:"from,omitempty" json:"from,omitempty"`
+
+	// Limit Most signals to return, from 1 to 200. Default: 50.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Offset Number of signals to skip.
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+
+	// Rule Comma-separated list of rule IDs.
+	Rule *string `form:"rule,omitempty" json:"rule,omitempty"`
+
+	// Search Text to find in the title and the entity.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// Severity Comma-separated list of info, low, medium, high and critical.
+	Severity *string `form:"severity,omitempty" json:"severity,omitempty"`
+
+	// Status Comma-separated list of open, acknowledged and closed.
+	Status *string `form:"status,omitempty" json:"status,omitempty"`
+
+	// To End of the time range, in epoch milliseconds. Default: now.
+	To *int64 `form:"to,omitempty" json:"to,omitempty"`
+}
+
 // ListLabelsParams defines parameters for ListLabels.
 type ListLabelsParams struct {
 	// End End of the time range in epoch microseconds
@@ -5888,6 +6026,9 @@ type CreateRecordingRuleJSONRequestBody = CreateRecordingRuleRequest
 
 // UpdateRecordingRuleJSONRequestBody defines body for UpdateRecordingRule for application/json ContentType.
 type UpdateRecordingRuleJSONRequestBody = UpdateRecordingRuleRequest
+
+// UpdateSiemSignalsJSONRequestBody defines body for UpdateSiemSignals for application/json ContentType.
+type UpdateSiemSignalsJSONRequestBody = OodleApiServerAppsSiemUpdateSignalsRequest
 
 // CreateSloJSONRequestBody defines body for CreateSlo for application/json ContentType.
 type CreateSloJSONRequestBody = CreateSLORequest

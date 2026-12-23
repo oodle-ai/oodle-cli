@@ -535,6 +535,27 @@ Oodle makes the alerts and changes them with the SLO. An update with no
 You can change an SLO that the Datadog migration made. After that, the next
 migration leaves it as it is in Oodle.
 
+### SIEM — `oodle siem`
+
+Read and triage the attacks that Oodle SIEM found in your logs. The Editor or
+Admin role is necessary.
+
+| Subcommand                            | Description                                                                 |
+|---------------------------------------|-----------------------------------------------------------------------------|
+| `signals list`                        | List signals (`--severity`, `--status`, `--rule`, `--entity`, `--start`)    |
+| `signals get <id>`                    | Get a signal; JSON and YAML have the evidence and the history               |
+| `signals ack <id>...`                 | Acknowledge signals                                                         |
+| `signals close <id>... --reason <r>`  | Close signals: `true_positive`, `false_positive` or `expected`              |
+| `signals reopen <id>...`              | Open signals again                                                          |
+| `signals assign <id>... --to <email>` | Assign signals                                                              |
+| `rules list`                          | List the detection rules                                                    |
+
+```bash
+oodle siem signals list --severity critical,high --status open
+oodle siem signals get <id> -o json
+oodle siem signals close <id> --reason expected --note "Penetration test"
+```
+
 ### Metrics — `oodle metrics`
 
 Alias: `metric`. Inspect metrics, labels, and label values.

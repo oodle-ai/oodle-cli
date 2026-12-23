@@ -1747,6 +1747,12 @@ components:
           description: |-
             DryRun checks the SLO and stores nothing. A valid SLO gives an empty
             response, and an SLO that is not valid gives an error.
+        request_id:
+          type: string
+          description: |-
+            RequestID is an optional UUID that the client makes for one new SLO. A
+            create that comes again with it changes that SLO and makes no second
+            one, so a client can safely send a request again.
         slo:
           $ref: '#/components/schemas/SLO'
     CreateScoreRequest:
@@ -8164,6 +8170,215 @@ components:
           nullable: true
           items:
             type: string
+    oodle_api-server_apps_siem_RuleList:
+      type: object
+      description: RuleList holds the detection rules of the instance.
+      required:
+        - rules
+      properties:
+        rules:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/oodle_siem_Rule'
+    oodle_api-server_apps_siem_SignalList:
+      type: object
+      description: SignalList is one page of signals.
+      required:
+        - signals
+        - total
+      properties:
+        signals:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/oodle_siem_Signal'
+        total:
+          type: integer
+          description: Total is the number of signals that match, on all pages.
+    oodle_api-server_apps_siem_UpdateSignalsRequest:
+      type: object
+      description: UpdateSignalsRequest changes one or more signals in the same way.
+      required:
+        - ids
+      properties:
+        assignee:
+          type: string
+          nullable: true
+        closeReason:
+          type: string
+        ids:
+          type: array
+          description: IDs are the signals to change.
+          nullable: true
+          items:
+            type: string
+        note:
+          type: string
+        status:
+          type: string
+          nullable: true
+    oodle_api-server_apps_siem_UpdateSignalsResponse:
+      type: object
+      description: UpdateSignalsResponse counts the signals of an update.
+      required:
+        - updated
+        - skipped
+      properties:
+        skipped:
+          type: integer
+          description: |-
+            Skipped are signals that cannot open again, because a newer signal
+            of the same rule and entity is open.
+        updated:
+          type: integer
+    oodle_siem_CustomRule:
+      type: object
+      description: CustomRule is the query of a customer rule.
+      required:
+        - indexPattern
+        - query
+        - groupBy
+        - windowMinutes
+      properties:
+        distinctField:
+          type: string
+          description: |-
+            DistinctField, when set, makes the threshold count its distinct
+            values and not the events.
+        groupBy:
+          type: string
+        indexPattern:
+          type: string
+        query:
+          type: string
+        windowMinutes:
+          type: integer
+    oodle_siem_Rule:
+      type: object
+      description: Rule describes one detection.
+      required:
+        - id
+        - name
+        - description
+        - severity
+        - tactic
+        - technique
+        - sources
+        - enabled
+        - builtIn
+        - threshold
+        - thresholdLabel
+        - nextSteps
+      properties:
+        builtIn:
+          type: boolean
+        createdBy:
+          type: string
+        custom:
+          $ref: '#/components/schemas/oodle_siem_CustomRule'
+        description:
+          type: string
+        enabled:
+          type: boolean
+        id:
+          type: string
+        name:
+          type: string
+        nextSteps:
+          type: string
+          description: NextSteps tells the reader what to do about a signal.
+        severity:
+          type: string
+        sources:
+          type: array
+          nullable: true
+          items:
+            type: string
+        tactic:
+          type: string
+        technique:
+          type: string
+        threshold:
+          type: integer
+          description: |-
+            Threshold is the number of events, or of distinct values, in one
+            window that makes a signal.
+        thresholdLabel:
+          type: string
+          description: ThresholdLabel says what Threshold counts.
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+    oodle_siem_Signal:
+      type: object
+      description: |-
+        Signal is a stored detection that a person triages. New detections of
+        the same rule and entity add to the open signal.
+      required:
+        - id
+        - ruleId
+        - ruleName
+        - severity
+        - status
+        - tactic
+        - technique
+        - source
+        - indexPattern
+        - entityType
+        - entity
+        - title
+        - eventCount
+        - firstSeen
+        - lastSeen
+        - logQuery
+      properties:
+        activity: {}
+        assignee:
+          type: string
+        closeReason:
+          type: string
+        entity:
+          type: string
+        entityType:
+          type: string
+        eventCount:
+          type: integer
+        evidence:
+          description: Evidence and Activity are set only when one signal is read.
+        firstSeen:
+          type: string
+          format: date-time
+        id:
+          type: string
+        indexPattern:
+          type: string
+        lastSeen:
+          type: string
+          format: date-time
+        logQuery:
+          type: string
+        nextSteps:
+          type: string
+        proxy:
+          type: string
+        ruleId:
+          type: string
+        ruleName:
+          type: string
+        severity:
+          type: string
+        source:
+          type: string
+        status:
+          type: string
+        tactic:
+          type: string
+        technique:
+          type: string
+        title:
+          type: string
     oodle_util_httputils_models_Error:
       type: object
       properties:
@@ -17059,6 +17274,275 @@ paths:
               schema:
                 $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
         "403":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/siem/rules:
+    get:
+      tags:
+        - SIEM
+      summary: List SIEM detection rules
+      operationId: listSiemRules
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_api-server_apps_siem_RuleList'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "403":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/siem/signals:
+    get:
+      tags:
+        - SIEM
+      summary: List SIEM signals
+      operationId: listSiemSignals
+      parameters:
+        - name: assignee
+          in: query
+          description: Email of the person that the signal is assigned to.
+          schema:
+            type: string
+        - name: entity
+          in: query
+          description: Exact entity of the signal, such as an IP address, a user or a host.
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: 'Start of the time range, in epoch milliseconds. Default: 24 hours before the end. The range can be 90 days.'
+          schema:
+            type: integer
+            format: int64
+        - name: limit
+          in: query
+          description: 'Most signals to return, from 1 to 200. Default: 50.'
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          description: Number of signals to skip.
+          schema:
+            type: integer
+        - name: rule
+          in: query
+          description: Comma-separated list of rule IDs.
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Text to find in the title and the entity.
+          schema:
+            type: string
+        - name: severity
+          in: query
+          description: Comma-separated list of info, low, medium, high and critical.
+          schema:
+            type: string
+        - name: status
+          in: query
+          description: Comma-separated list of open, acknowledged and closed.
+          schema:
+            type: string
+        - name: to
+          in: query
+          description: 'End of the time range, in epoch milliseconds. Default: now.'
+          schema:
+            type: integer
+            format: int64
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_api-server_apps_siem_SignalList'
+        "400":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "403":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/siem/signals/{id}:
+    get:
+      tags:
+        - SIEM
+      summary: Get a SIEM signal with its evidence and history
+      operationId: getSiemSignal
+      parameters:
+        - name: id
+          in: path
+          description: ID of the signal.
+          required: true
+          schema:
+            type: string
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_siem_Signal'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "403":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/siem/signals/update:
+    post:
+      tags:
+        - SIEM
+      summary: Triage SIEM signals
+      operationId: updateSiemSignals
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/oodle_api-server_apps_siem_UpdateSignalsRequest'
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_api-server_apps_siem_UpdateSignalsResponse'
+        "400":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "403":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "409":
           description: ""
           content:
             application/json:
