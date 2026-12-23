@@ -137,6 +137,39 @@ func TestSLOsCreateSendsTheFile(t *testing.T) {
 	}
 }
 
+func TestSLOsSendAndPrintTheAlerts(t *testing.T) {
+	file := writeSLO(t, sloYAML+"alerts:\n  error_budget: {}\n  burn_rate:\n    period: 6h\n    notifier_ids: [n1]\n")
+	want := map[string]any{
+		"error_budget": map[string]any{},
+		"burn_rate":    map[string]any{"period": "6h", "notifier_ids": []any{"n1"}},
+	}
+	out, got, err := runSLOs(t, output.FormatJSON, 200,
+		`{"slo":{"id":"a","name":"n","target_percent":99,"good_expr":"g","alerts":{"burn_rate":{"period":"6h","burn_rate":5.6}}}}`,
+		"create", "-f", file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slo, _ := got[0].body["slo"].(map[string]any); !reflect.DeepEqual(slo["alerts"], want) {
+		t.Errorf("alerts = %v, want %v", slo["alerts"], want)
+	}
+	if !strings.Contains(out, "5.6") {
+		t.Errorf("output has no burn rate:\n%s", out)
+	}
+
+	// Without the field, the server keeps the alerts. An empty one deletes them.
+	for text, has := range map[string]bool{sloYAML: false, sloYAML + "alerts: {}\n": true} {
+		_, got, err := runSLOs(t, output.FormatJSON, 200, `{"slo":{"id":"a","name":"n","target_percent":99,"good_expr":"g"}}`,
+			"update", "a", "-f", writeSLO(t, text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		slo, _ := got[0].body["slo"].(map[string]any)
+		if _, ok := slo["alerts"]; ok != has {
+			t.Errorf("alerts sent = %v, want %v", ok, has)
+		}
+	}
+}
+
 func TestSLOsDryRunSaysThatNothingWasStored(t *testing.T) {
 	file := writeSLO(t, sloYAML)
 	for _, args := range [][]string{{"create"}, {"update", "a"}} {

@@ -3553,6 +3553,10 @@ type RunScoreAggregate struct {
 // SLO SLO is a service level objective: the share of good events in a rolling
 // window, and the target for that share.
 type SLO struct {
+	// Alerts SLOAlerts are the alerts of an SLO. Oodle writes their queries, and
+	// changes and deletes them with the SLO.
+	Alerts *SLOAlerts `json:"alerts,omitempty"`
+
 	// CreatedAt CreatedAt is when the SLO was created.
 	CreatedAt *time.Time `json:"created_at,omitempty"`
 
@@ -3576,8 +3580,10 @@ type SLO struct {
 	// above 7d.
 	IntervalSecs *int `json:"interval_secs,omitempty"`
 
-	// Kind Kind is "events" or "time_slice". Only the Datadog migration makes
-	// time_slice SLOs. Oodle ignores it in a request.
+	// Kind Kind is "events", which is the default, or "time_slice". A time_slice
+	// SLO is the share of time that is good. Its good_expr is 1 in a good
+	// interval and 0 in a bad one, and it has no total_expr. The kind of an
+	// SLO cannot change.
 	Kind *string `json:"kind,omitempty"`
 
 	// Labels Labels are more labels of the SLO, such as its team. They are on the
@@ -3596,8 +3602,8 @@ type SLO struct {
 	Service *string `json:"service,omitempty"`
 
 	// Source Source is "oodle", or "datadog" for an SLO that the Datadog migration
-	// made. An SLO from Datadog cannot change here, because the next
-	// migration would write over the change. Oodle ignores it in a request.
+	// made. After a change in Oodle, the next migration does not write over
+	// it. Oodle ignores it in a request.
 	Source *string `json:"source,omitempty"`
 
 	// TargetPercent TargetPercent is the target, such as 99.9. It is above 0 and below
@@ -3606,7 +3612,7 @@ type SLO struct {
 
 	// TotalExpr TotalExpr is the PromQL that counts all events in the window, with
 	// the same rules as GoodExpr. A time_slice SLO has none.
-	TotalExpr string `json:"total_expr"`
+	TotalExpr *string `json:"total_expr,omitempty"`
 
 	// UpdatedAt UpdatedAt is when the SLO was last changed.
 	UpdatedAt *time.Time `json:"updated_at,omitempty"`
@@ -3618,6 +3624,73 @@ type SLO struct {
 	// Window Window is the rolling window, such as 7d or 30d. It is from 1h to 90d,
 	// and the default is 7d.
 	Window *string `json:"window,omitempty"`
+}
+
+// SLOAlerts SLOAlerts are the alerts of an SLO. Oodle writes their queries, and
+// changes and deletes them with the SLO.
+type SLOAlerts struct {
+	// BurnRate SLOBurnRateAlert alerts on how fast the error budget is used. At a burn
+	// rate of 1, the budget lasts exactly the window of the SLO.
+	BurnRate *SLOBurnRateAlert `json:"burn_rate,omitempty"`
+
+	// ErrorBudget SLOBudgetAlert alerts on the share of the error budget that is used.
+	ErrorBudget *SLOBudgetAlert `json:"error_budget,omitempty"`
+}
+
+// SLOBudgetAlert SLOBudgetAlert alerts on the share of the error budget that is used.
+type SLOBudgetAlert struct {
+	// CriticalPercent CriticalPercent is the used share of the error budget that is
+	// critical, above 0 and at most 100. The default is 75.
+	CriticalPercent *float32 `json:"critical_percent,omitempty"`
+
+	// CustomRouting CustomRouting tells that the monitor has notification rules that
+	// notifier_ids cannot show. They stay unless notifier_ids is set. Oodle
+	// ignores it in a request.
+	CustomRouting *bool `json:"custom_routing,omitempty"`
+
+	// Message Message is the text of the notification. Oodle writes one when it is
+	// empty.
+	Message *string `json:"message,omitempty"`
+
+	// MonitorId MonitorID is the monitor of the alert. Oodle ignores it in a request.
+	MonitorId *string `json:"monitor_id,omitempty"`
+
+	// NotifierIds NotifierIDs are the notifiers that get the alert.
+	NotifierIds *[]string `json:"notifier_ids,omitempty"`
+
+	// WarningPercent WarningPercent is an optional share below CriticalPercent that gives
+	// a warning.
+	WarningPercent *float32 `json:"warning_percent,omitempty"`
+}
+
+// SLOBurnRateAlert SLOBurnRateAlert alerts on how fast the error budget is used. At a burn
+// rate of 1, the budget lasts exactly the window of the SLO.
+type SLOBurnRateAlert struct {
+	// BurnRate BurnRate is the burn rate that is too high. It must be below
+	// 1 / (1 - target), which is the burn rate when every event is bad. The
+	// default depends on the period and on the window of the SLO.
+	BurnRate *float32 `json:"burn_rate,omitempty"`
+
+	// CustomRouting CustomRouting tells that the monitor has notification rules that
+	// notifier_ids cannot show. They stay unless notifier_ids is set. Oodle
+	// ignores it in a request.
+	CustomRouting *bool `json:"custom_routing,omitempty"`
+
+	// Message Message is the text of the notification. Oodle writes one when it is
+	// empty.
+	Message *string `json:"message,omitempty"`
+
+	// MonitorId MonitorID is the monitor of the alert. Oodle ignores it in a request.
+	MonitorId *string `json:"monitor_id,omitempty"`
+
+	// NotifierIds NotifierIDs are the notifiers that get the alert.
+	NotifierIds *[]string `json:"notifier_ids,omitempty"`
+
+	// Period Period is the time to check: 1h for a sudden outage, 6h for a lasting
+	// problem, or 24h for a slow leak. The default is 1h. The alert also
+	// needs a high burn rate in the last 1/12 of the period, so that it
+	// ends soon after the errors do.
+	Period *string `json:"period,omitempty"`
 }
 
 // SLOListResponse SLOListResponse holds the SLOs of an instance.

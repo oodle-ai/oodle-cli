@@ -23,7 +23,11 @@ the target for that share.
 
 Oodle keeps each SLO as a group of recording rules, which write the metrics
 oodle_slo_sli_ratio and oodle_slo_target with the ID of the SLO in the label
-slo_id. To read the current value of an SLO, query those metrics.`,
+slo_id. To read the current value of an SLO, query those metrics.
+
+An SLO can have two alerts, which Oodle makes and changes with it: one on the
+error budget that is used, and one on the burn rate. Set them in the field
+"alerts" of the file for 'create' and 'update'.`,
 	}
 	cmd.AddCommand(newSLOsListCmd())
 	cmd.AddCommand(newSLOsGetCmd())
@@ -140,7 +144,7 @@ func newSLOsCreateCmd() *cobra.Command {
 		Long: `Create an SLO from a JSON or YAML file.
 
 The file holds name, target_percent, good_expr and total_expr, and optionally
-window, service, env, warning_percent, interval_secs and labels:
+window, service, env, warning_percent, interval_secs, labels and alerts:
 
   name: Checkout availability
   service: checkout
@@ -148,11 +152,30 @@ window, service, env, warning_percent, interval_secs and labels:
   target_percent: 99.9
   good_expr: sum_over_time((sum(increase(http_requests_total{service="checkout",code!~"5.."}[5m])) or vector(0))[7d:5m])
   total_expr: sum_over_time((sum(increase(http_requests_total{service="checkout"}[5m])) or vector(0))[7d:5m])
+  alerts:
+    error_budget:
+      critical_percent: 75
+      warning_percent: 50
+      notifier_ids: [<notifier id>]
+    burn_rate:
+      period: 1h
 
-Each expression must return one series with no labels. Count 5 minutes and add
-them up over the window, with a step equal to the inner range. A plain range
+Each expression must return one series with no labels. Count a short time, such
+as 5 minutes, and add the counts up over the window, with a step equal to the
+inner range. A plain range
 such as increase(http_requests_total[7d]) is slower, and it cannot read more
 than 7 days.
+
+The alerts are optional, and each can be on its own:
+
+  error_budget  Alerts when this percent of the error budget is used. The
+                default for critical_percent is 75.
+  burn_rate     Alerts when the budget is used too fast. The period is 1h for a
+                sudden outage, 6h for a lasting problem, or 24h for a slow
+                leak. Without burn_rate, Oodle uses the recommended limit.
+
+An empty alert, such as "error_budget: {}", uses the defaults. To get the IDs
+of the notifiers, run 'oodle notifiers list'.
 
 Oodle gives the SLO its ID. The first value comes a few minutes later.`,
 		Example: `  oodle slos create -f slo.yaml --dry-run
@@ -193,8 +216,11 @@ The file replaces the whole SLO. To change one field, run
 'oodle slos get <id> -o yaml', edit the output, and give it here. The ID and
 the history stay.
 
-An SLO with the source "datadog" cannot change here, because the next Datadog
-migration would write over the change. Change it in Datadog and migrate again.`,
+The alerts change with the name, the window and the expressions. A file with no
+"alerts" keeps them, and "alerts: {}" deletes them.
+
+After a change of an SLO with the source "datadog", the next Datadog migration
+leaves the SLO as it is in Oodle.`,
 		Example: `  oodle slos get <id> -o yaml > slo.yaml
   oodle slos update <id> -f slo.yaml`,
 		Args: exactArgs(1),
@@ -224,13 +250,13 @@ migration would write over the change. Change it in Datadog and migrate again.`,
 func newSLOsDeleteCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "delete <id>",
-		Short: "Delete an SLO and its recording rules",
-		Long: `Delete an SLO and all of its recording rules. Its metrics stop, so a monitor
-that reads them gets no more data. The next Datadog migration can make an SLO
+		Short: "Delete an SLO, its recording rules and its alerts",
+		Long: `Delete an SLO, its recording rules and its alerts. Its metrics stop, so another
+monitor that reads them gets no more data. The next Datadog migration can make an SLO
 with the source "datadog" again.`,
 		Args: exactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if !confirmAction(fmt.Sprintf("Delete SLO %q and its recording rules?", args[0]), forceFlag(cmd)) {
+			if !confirmAction(fmt.Sprintf("Delete SLO %q, its recording rules and its alerts?", args[0]), forceFlag(cmd)) {
 				return fmt.Errorf("aborted")
 			}
 			resp, err := getClient(cmd).Inner.DeleteSloWithResponse(cmd.Context(), getInstance(cmd), args[0])

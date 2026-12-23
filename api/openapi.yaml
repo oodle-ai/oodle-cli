@@ -5502,8 +5502,9 @@ components:
         - name
         - target_percent
         - good_expr
-        - total_expr
       properties:
+        alerts:
+          $ref: '#/components/schemas/SLOAlerts'
         created_at:
           type: string
           format: date-time
@@ -5536,8 +5537,10 @@ components:
         kind:
           type: string
           description: |-
-            Kind is "events" or "time_slice". Only the Datadog migration makes
-            time_slice SLOs. Oodle ignores it in a request.
+            Kind is "events", which is the default, or "time_slice". A time_slice
+            SLO is the share of time that is good. Its good_expr is 1 in a good
+            interval and 0 in a bad one, and it has no total_expr. The kind of an
+            SLO cannot change.
         labels:
           type: object
           description: |-
@@ -5566,8 +5569,8 @@ components:
           type: string
           description: |-
             Source is "oodle", or "datadog" for an SLO that the Datadog migration
-            made. An SLO from Datadog cannot change here, because the next
-            migration would write over the change. Oodle ignores it in a request.
+            made. After a change in Oodle, the next migration does not write over
+            it. Oodle ignores it in a request.
         target_percent:
           type: number
           description: |-
@@ -5594,6 +5597,90 @@ components:
           description: |-
             Window is the rolling window, such as 7d or 30d. It is from 1h to 90d,
             and the default is 7d.
+    SLOAlerts:
+      type: object
+      description: |-
+        SLOAlerts are the alerts of an SLO. Oodle writes their queries, and
+        changes and deletes them with the SLO.
+      properties:
+        burn_rate:
+          $ref: '#/components/schemas/SLOBurnRateAlert'
+        error_budget:
+          $ref: '#/components/schemas/SLOBudgetAlert'
+    SLOBudgetAlert:
+      type: object
+      description: SLOBudgetAlert alerts on the share of the error budget that is used.
+      properties:
+        critical_percent:
+          type: number
+          description: |-
+            CriticalPercent is the used share of the error budget that is
+            critical, above 0 and at most 100. The default is 75.
+        custom_routing:
+          type: boolean
+          description: |-
+            CustomRouting tells that the monitor has notification rules that
+            notifier_ids cannot show. They stay unless notifier_ids is set. Oodle
+            ignores it in a request.
+        message:
+          type: string
+          description: |-
+            Message is the text of the notification. Oodle writes one when it is
+            empty.
+        monitor_id:
+          type: string
+          description: MonitorID is the monitor of the alert. Oodle ignores it in a request.
+        notifier_ids:
+          type: array
+          description: NotifierIDs are the notifiers that get the alert.
+          nullable: true
+          items:
+            type: string
+        warning_percent:
+          type: number
+          description: |-
+            WarningPercent is an optional share below CriticalPercent that gives
+            a warning.
+          nullable: true
+    SLOBurnRateAlert:
+      type: object
+      description: |-
+        SLOBurnRateAlert alerts on how fast the error budget is used. At a burn
+        rate of 1, the budget lasts exactly the window of the SLO.
+      properties:
+        burn_rate:
+          type: number
+          description: |-
+            BurnRate is the burn rate that is too high. It must be below
+            1 / (1 - target), which is the burn rate when every event is bad. The
+            default depends on the period and on the window of the SLO.
+        custom_routing:
+          type: boolean
+          description: |-
+            CustomRouting tells that the monitor has notification rules that
+            notifier_ids cannot show. They stay unless notifier_ids is set. Oodle
+            ignores it in a request.
+        message:
+          type: string
+          description: |-
+            Message is the text of the notification. Oodle writes one when it is
+            empty.
+        monitor_id:
+          type: string
+          description: MonitorID is the monitor of the alert. Oodle ignores it in a request.
+        notifier_ids:
+          type: array
+          description: NotifierIDs are the notifiers that get the alert.
+          nullable: true
+          items:
+            type: string
+        period:
+          type: string
+          description: |-
+            Period is the time to check: 1h for a sudden outage, 6h for a lasting
+            problem, or 24h for a slow leak. The default is 1h. The alert also
+            needs a high burn rate in the last 1/12 of the period, so that it
+            ends soon after the errors do.
     SLOListResponse:
       type: object
       description: SLOListResponse holds the SLOs of an instance.

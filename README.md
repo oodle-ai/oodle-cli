@@ -503,7 +503,7 @@ the target for that share. Oodle keeps it as a group of recording rules.
 | `get <id>`              | Get an SLO                                             |
 | `create -f <file>`      | Create an SLO (`--dry-run` checks it only)             |
 | `update <id> -f <file>` | Replace an SLO (`--dry-run` checks it only)            |
-| `delete <id>`           | Delete an SLO and its recording rules                  |
+| `delete <id>`           | Delete an SLO, its recording rules and its alerts      |
 
 ```yaml
 # slo.yaml
@@ -513,6 +513,14 @@ window: 7d
 target_percent: 99.9
 good_expr: sum_over_time((sum(increase(http_requests_total{service="checkout",code!~"5.."}[5m])) or vector(0))[7d:5m])
 total_expr: sum_over_time((sum(increase(http_requests_total{service="checkout"}[5m])) or vector(0))[7d:5m])
+alerts:
+  error_budget:           # The error budget is nearly used
+    critical_percent: 75
+    warning_percent: 50
+    notifier_ids: [<notifier id>]
+  burn_rate:              # The error budget is used too fast
+    period: 1h            # 1h, 6h or 24h
+    burn_rate: 16.8       # Without it, Oodle uses the recommended limit
 ```
 
 ```bash
@@ -521,8 +529,11 @@ oodle slos create -f slo.yaml
 oodle slos list --service checkout
 ```
 
-An SLO that the Datadog migration made cannot change here, because the next
-migration would write over the change. Change it in Datadog and migrate again.
+Oodle makes the alerts and changes them with the SLO. An update with no
+`alerts` keeps them, and `alerts: {}` deletes them.
+
+You can change an SLO that the Datadog migration made. After that, the next
+migration leaves it as it is in Oodle.
 
 ### Metrics — `oodle metrics`
 
