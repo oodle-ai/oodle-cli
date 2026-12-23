@@ -89,9 +89,28 @@ func newNotificationPoliciesCreateCmd() *cobra.Command {
 		Short: "Create a notification policy from a JSON/YAML file",
 		Long: `Create a notification policy from a JSON/YAML file.
 
-Run 'oodle notification-policies get <id> -o json' on an existing policy for a template.`,
-		Example: `  oodle notification-policies create -f policy.yaml`,
-		Args:    cobra.NoArgs,
+Run 'oodle notification-policies get <id> -o json' on an existing policy for a template.
+
+A policy can route alerts by their labels. Routes are checked in order, and
+the first route that matches gets the alert, unless it sets continue. A route
+can have child routes, and its own group_by, group_wait, group_interval and
+repeat_interval. Alerts that match no route go to the notifiers of the policy.
+Matcher types: 0 is =, 1 is !=, 2 is =~, 3 is !~.`,
+		Example: `  oodle notification-policies create -f policy.yaml
+
+  # policy.yaml: page and post critical core alerts, post the rest
+  name: teams
+  notifiers:
+    critical: [<fallback notifier id>]
+  routes:
+    - matchers: [{type: 0, name: team, value: core}, {type: 0, name: severity, value: critical}]
+      notifiers: {any: [<pager notifier id>]}
+      continue: true
+      repeat_interval: 4h
+    - matchers: [{type: 0, name: team, value: core}]
+      notifiers: {any: [<chat notifier id>]}
+      repeat_interval: 1d`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := getClient(cmd)
 			instance := getInstance(cmd)

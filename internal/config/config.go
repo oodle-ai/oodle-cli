@@ -21,9 +21,14 @@ type Config struct {
 	OAuthTokenExpiry  string `yaml:"oauth_token_expiry,omitempty"`
 	OAuthClientID     string `yaml:"oauth_client_id,omitempty"`
 	OAuthAuthServer   string `yaml:"oauth_auth_server,omitempty"`
-	Deployment        string `yaml:"deployment,omitempty"`
-	Instance          string `yaml:"instance"`
-	APIURL            string `yaml:"api_url"`
+	// OAuthTokenURL is the token endpoint that the authorization server
+	// published at login. A refresh must go to the same endpoint, because
+	// not every authorization server serves its token endpoint at
+	// /oauth/token.
+	OAuthTokenURL string `yaml:"oauth_token_url,omitempty"`
+	Deployment    string `yaml:"deployment,omitempty"`
+	Instance      string `yaml:"instance"`
+	APIURL        string `yaml:"api_url"`
 }
 
 // LoadConfig resolves configuration with the precedence:
@@ -46,6 +51,7 @@ func LoadConfig(flagAPIKey, flagInstance, flagAPIURL string) (*Config, error) {
 		cfg.OAuthTokenExpiry = fileCfg.OAuthTokenExpiry
 		cfg.OAuthClientID = fileCfg.OAuthClientID
 		cfg.OAuthAuthServer = fileCfg.OAuthAuthServer
+		cfg.OAuthTokenURL = fileCfg.OAuthTokenURL
 		cfg.Deployment = fileCfg.Deployment
 		cfg.Instance = fileCfg.Instance
 		cfg.APIURL = fileCfg.APIURL
@@ -91,6 +97,7 @@ func LoadConfig(flagAPIKey, flagInstance, flagAPIURL string) (*Config, error) {
 	}
 
 	// Defaults.
+	cfg.APIURL = NormalizeAPIURL(cfg.APIURL)
 	if cfg.APIURL == "" {
 		cfg.APIURL = DefaultAPIURL
 	}
@@ -111,12 +118,29 @@ func LoadConfig(flagAPIKey, flagInstance, flagAPIURL string) (*Config, error) {
 // config resolution (e.g. unauthenticated endpoints).
 func ResolveAPIURL() string {
 	if url := resolveAPIURLEnv(); url != "" {
-		return url
+		return NormalizeAPIURL(url)
 	}
 	if fileCfg, err := loadConfigFile(); err == nil && fileCfg != nil && fileCfg.APIURL != "" {
-		return strings.TrimRight(fileCfg.APIURL, "/")
+		return NormalizeAPIURL(fileCfg.APIURL)
 	}
 	return DefaultAPIURL
+}
+
+// NormalizeAPIURL makes a full API URL from a deployment name, host or URL.
+// The help names "us1" and plain hosts as deployments, but the HTTP client
+// fails on a URL without a scheme. An empty value stays empty.
+func NormalizeAPIURL(s string) string {
+	s = strings.TrimRight(strings.TrimSpace(s), "/")
+	switch strings.ToLower(s) {
+	case "":
+		return ""
+	case "us1", "ap1", "eu1":
+		return "https://" + strings.ToLower(s) + ".oodle.ai"
+	}
+	if !strings.Contains(s, "://") {
+		return "https://" + s
+	}
+	return s
 }
 
 func resolveAPIURLEnv() string {
@@ -197,4 +221,14 @@ func (c *Config) Save() error {
 		return fmt.Errorf("writing config file %s: %w", path, err)
 	}
 	return nil
+}
+
+// TokenURL returns the OAuth token endpoint for a refresh. A config that a
+// CLI before OAuthTokenURL saved has only the authorization server. That
+// server was always Auth0, which serves its token endpoint at /oauth/token.
+func (c *Config) TokenURL() string {
+	if u := strings.TrimSpace(c.OAuthTokenURL); u != "" {
+		return u
+	}
+	return strings.TrimRight(c.OAuthAuthServer, "/") + "/oauth/token"
 }

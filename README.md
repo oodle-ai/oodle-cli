@@ -1,6 +1,8 @@
 # Oodle CLI
 
-Command-line interface for the Oodle observability platform.
+[Docs](https://docs.oodle.ai) | [Install](#installation) | [Articles](https://www.oodle.ai/articles) | [Website](https://oodle.ai)
+
+The Oodle command line tool, for engineers and their coding agents. Oodle is observability built for agents.
 
 `oodle` lets you manage monitors, notifiers, dashboards, synthetic monitors, log
 metrics, drop rules, API keys, users, and more from your terminal or CI
@@ -14,7 +16,14 @@ and agents (deterministic JSON output, exit codes, env-based config).
 ### Homebrew (macOS / Linux)
 
 ```bash
+brew install oodle-ai/oodle/oodle
+```
+
+Installing by this full name trusts only the Oodle formula, which Homebrew 6.0.0 and later ask for. To tap first and install by the short name, trust the formula first.
+
+```bash
 brew tap oodle-ai/oodle
+brew trust --formula oodle-ai/oodle/oodle
 brew install oodle
 ```
 
@@ -71,6 +80,28 @@ oodle monitors list
 # Get JSON output
 oodle monitors list -o json
 ```
+
+### Set up a coding agent for Oodle onboarding
+
+`oodle setup` installs the Oodle agent skills at user level for each coding
+agent on the machine, logs the CLI in, and offers to start `/oodle-onboarding`
+in Claude Code or Codex. It needs Node.js 22.20 or later and git.
+
+```bash
+oodle setup
+oodle setup --deployment eu1 --integration otel
+oodle setup --agent claude-code --agent cursor   # only these agents
+```
+
+A deployment that has no browser login asks for an API key instead. Give the
+instance with `--instance`, so that setup asks only for the key:
+
+```bash
+oodle setup --deployment <host> --instance <instance-id>
+```
+
+`curl -fsSL https://www.oodle.ai/install.sh | bash` installs the CLI and then
+runs `oodle setup` with the same flags.
 
 ---
 
@@ -272,6 +303,27 @@ oodle np list -o json
 oodle notification-policies get np-123
 ```
 
+A policy can route alerts by their labels with `routes`. Routes are checked
+in order; the first route that matches gets the alert, unless it sets
+`continue`. Each route can have child `routes` and its own `group_by`,
+`group_wait`, `group_interval` and `repeat_interval`. Alerts that match no
+route go to the `notifiers` of the policy. Matcher `type`: `0` is `=`, `1` is
+`!=`, `2` is `=~`, `3` is `!~`.
+
+```yaml
+name: teams
+notifiers:
+  critical: [<fallback notifier id>]
+routes:
+  - matchers: [{type: 0, name: team, value: core}, {type: 0, name: severity, value: critical}]
+    notifiers: {any: [<pager notifier id>]}
+    continue: true          # also check the next route
+    repeat_interval: 4h
+  - matchers: [{type: 0, name: team, value: core}]
+    notifiers: {any: [<chat notifier id>]}
+    repeat_interval: 1d
+```
+
 ### Muting Rules — `oodle muting-rules`
 
 Aliases: `mr`, `muting-rule`.
@@ -413,6 +465,152 @@ Aliases: `dr`, `drop-rule`.
 oodle drop-rules list
 ```
 
+### Recording Rules — `oodle recording-rules`
+
+Aliases: `rr`, `recording-rule`. A recording rule evaluates a PromQL
+expression on an interval and stores the result as a new metric.
+
+| Subcommand                   | Description                                                     |
+|------------------------------|-----------------------------------------------------------------|
+| `list`                       | List recording rules (`--execution-group`, `--id`, `--name`)    |
+| `get <id>`                   | Get a recording rule                                            |
+| `status <id>`                | Show the last evaluation: health, time, last error              |
+| `create -f <file>`           | Create a recording rule (`--dry-run` checks it only)            |
+| `update <id> -f <file>`      | Replace a recording rule (`--dry-run` checks it only)           |
+| `delete <id>`                | Delete a recording rule                                         |
+| `apply -f <file>`            | Load Prometheus rule groups (`--prune`, `--dry-run`)            |
+
+Oodle gives each rule its ID when it creates the rule.
+`apply` reads a Prometheus rule file, such as the output of `sloth generate`.
+Each group becomes an execution group. Apply finds the stored rule of each
+file rule by its group and its record, updates it, or creates it when there
+is none, so a second apply of the same file updates the rules.
+`--prune` deletes rules of the file's groups that the file no longer has.
+
+```bash
+oodle recording-rules apply -f rules.yaml --dry-run
+sloth generate -i slo.yaml --disable-alerts | oodle recording-rules apply -f - --prune
+```
+
+### SLOs — `oodle slos`
+
+Alias: `slo`. An SLO is the share of good events in a rolling window, and
+the target for that share. Oodle keeps it as a group of recording rules.
+
+| Subcommand              | Description                                            |
+|-------------------------|--------------------------------------------------------|
+| `list`                  | List SLOs (`--service`)                                |
+| `get <id>`              | Get an SLO                                             |
+| `create -f <file>`      | Create an SLO (`--dry-run` checks it only)             |
+| `update <id> -f <file>` | Replace an SLO (`--dry-run` checks it only)            |
+| `delete <id>`           | Delete an SLO, its recording rules and its alerts      |
+| `deleted`               | List the SLOs that were deleted in the last 30 days    |
+| `restore <id>`          | Restore a deleted SLO with its history                 |
+| `corrections`           | Manage the times that do not count (see below)         |
+
+```yaml
+# slo.yaml
+name: Checkout availability
+service: checkout
+window: 7d
+target_percent: 99.9
+more_windows:             # Up to 2 more windows
+  - window: 30d
+    target_percent: 99.5
+description: Customers can pay for their orders.
+editors: [owner@example.com]  # Without it, every Editor can change the SLO
+good_expr: sum_over_time((sum(increase(http_requests_total{service="checkout",code!~"5.."}[5m])) or vector(0))[7d:5m])
+total_expr: sum_over_time((sum(increase(http_requests_total{service="checkout"}[5m])) or vector(0))[7d:5m])
+alerts:
+  error_budget:           # The error budget is nearly used
+    critical_percent: 75
+    warning_percent: 50
+    notifier_ids: [<notifier id>]
+  burn_rate:              # The error budget is used too fast
+    period: 1h            # 1h, 6h or 24h
+    burn_rate: 16.8       # Without it, Oodle uses the recommended limit
+```
+
+```bash
+oodle slos create -f slo.yaml --dry-run
+oodle slos create -f slo.yaml
+oodle slos list --service checkout
+```
+
+An SLO has one of three kinds, which cannot change:
+
+- `events` (the default): the share of good events.
+- `time_slice`: the share of good time. The `good_expr` is 1 in a good interval
+  and 0 in a bad one, and there is no `total_expr`.
+- `monitor`: the share of time in which no monitor of `monitor_ids` has a
+  critical alert. Oodle writes the `good_expr`.
+
+```yaml
+# uptime.yaml
+name: Checkout uptime
+kind: monitor
+monitor_ids: [<monitor id>]
+target_percent: 99.9
+```
+
+For a status of each region, add `group_by: [region]` and write each query with
+`sum by (region) (...)`.
+
+Oodle makes the alerts and changes them with the SLO. An update with no
+`alerts` keeps them, and `alerts: {}` deletes them. An update with no `editors`
+keeps them too, and `editors: []` removes them.
+
+A correction is a time that does not count against an SLO, such as a planned
+maintenance:
+
+| Subcommand                          | Description                              |
+|-------------------------------------|------------------------------------------|
+| `corrections list`                  | List corrections (`--slo <slo id>`)      |
+| `corrections get <id>`              | Get a correction                         |
+| `corrections create -f <file>`      | Create a correction                      |
+| `corrections update <id> -f <file>` | Replace a correction                     |
+| `corrections delete <id>`           | Delete a correction                      |
+
+```yaml
+# weekend.yaml: each weekend, for all SLOs of the environment prod
+slo_query: env:prod       # Or slo_id: <slo id>
+category: Outside Business Hours
+start: 2027-01-09T00:00:00-05:00
+rrule: FREQ=WEEKLY;BYDAY=SA,SU
+duration_secs: 86400      # For one time only: use end, and no rrule
+timezone: America/New_York
+```
+
+```bash
+oodle slos corrections create -f weekend.yaml
+oodle slos corrections list --slo <slo id>
+oodle slos restore <slo id>
+```
+
+You can change an SLO that the Datadog migration made. After that, the next
+migration leaves it as it is in Oodle.
+
+### SIEM — `oodle siem`
+
+Read and triage the attacks that Oodle SIEM found in your logs. The Editor or
+Admin role is necessary.
+
+| Subcommand                            | Description                                                                 |
+|---------------------------------------|-----------------------------------------------------------------------------|
+| `signals list`                        | List signals (`--severity`, `--status`, `--rule`, `--entity`, `--start`)    |
+| `signals get <id>`                    | Get a signal; JSON and YAML have the evidence and the history               |
+| `signals ack <id>...`                 | Acknowledge signals                                                         |
+| `signals close <id>... --reason <r>`  | Close signals: `true_positive`, `false_positive` or `expected`              |
+| `signals reopen <id>...`              | Open signals again                                                          |
+| `signals assign <id>... --to <email>` | Assign signals                                                              |
+| `rules list`                          | List the detection rules                                                    |
+
+```bash
+oodle siem signals list --severity critical,high --status open
+oodle siem signals get <id> -o json
+oodle siem signals close <id> --reason expected --note "Penetration test"
+```
+
 ### Metrics — `oodle metrics`
 
 Alias: `metric`. Inspect metrics, labels, and label values.
@@ -534,6 +732,42 @@ EOF
 oodle logs query -f errors.ndjson --start -30m -o json
 ```
 
+Keep log queries cheap. A query has a server time limit, and a slow query
+also slows log queries for other users:
+
+- Search text in `message`. It is indexed for word search, so it is fast.
+  A search on `message` matches whole words: `for` finds "blocked for 5s"
+  but not "for180seconds", so no match does not prove that part of a word is
+  absent. To match part of a word, use a wildcard:
+  `{"query_string": {"query": "message:*for*"}}`. It reads the whole
+  `message` field of every line, so use a window of a few hours.
+- Queries on `raw_log` are slow: `raw_log` is not indexed, so a search on it
+  reads every log line in the range. Search `raw_log` only when `message`
+  does not hold the text. Then use a window of a few hours, and put the
+  `raw_log` search in its own query, not in a `bool` `should` clause next to
+  `message` (that makes the `message` search read every line too).
+- JSON fields (such as `log`, with subfields `log.level` and
+  `log.session_id`): do not filter on the JSON field itself, query a
+  subfield. On a subfield, a term without `.keyword` is a contains search
+  that reads the whole JSON field of every line, so use the `.keyword` form
+  for an exact value: `{"term": {"log.session_id.keyword": "<id>"}}`. For
+  part of a value, use a `.keyword` wildcard, which also reads only that
+  subfield. The pattern must match the whole value, and case matters:
+  `{"query_string": {"query": "log.logger.keyword:uvicorn*"}}` finds
+  `uvicorn.error`. Use a `.keyword` wildcard also for "starts with" or
+  "ends with" on any field: `container_name.keyword:payment*` finds
+  `payment-api` but not `legacy-payment`, while `container_name:payment*`
+  (no `.keyword`) is a contains search and finds both. To find text inside
+  log lines, search `message`, not `log.message`.
+- Use a `.keyword` field for an exact value, such as an ID.
+- Put wildcards (`?` for one character, `*` for zero or more) only in a
+  `query_string` clause, outside quotes. Inside quotes, and in a `term`
+  clause, `*` is a literal character. `wildcard`, `prefix` and `regexp`
+  clauses are not supported.
+- Use windows of 3 days or less, and run queries one at a time.
+- If a query times out, make it narrower. Do not run it again unchanged. The
+  CLI prints a hint on stderr when a query times out.
+
 To alert on logs, use [log metrics](#log-metrics--oodle-log-metrics).
 
 ### GenAI — `oodle genai`
@@ -576,11 +810,35 @@ oodle genai prompts get support-reply
 oodle genai prompts label support-reply --version 4 --labels production
 ```
 
+#### Projects — `oodle genai projects`
+
+Alias: `project`. A project keeps datasets and experiments apart,
+for example one per application or test setup. The `default`
+project holds everything that names no project. Prompts,
+evaluators, LLM connections and webhooks are shared by all
+projects. Traces join a project by name (the `oodle.project`
+resource attribute or the `X-Oodle-Project` OTLP header), so a
+project name cannot change.
+
+| Subcommand              | Description                                    |
+|-------------------------|------------------------------------------------|
+| `list`                  | List projects                                  |
+| `create <name>`         | Create a project                               |
+| `update <name>`         | Change a project's description                 |
+| `delete <name>`         | Delete a project, its datasets and experiments |
+
+```bash
+oodle genai projects create checkout-evals --description "release gates"
+oodle genai datasets create --name golden --project checkout-evals
+```
+
 #### Datasets — `oodle genai datasets`
 
 Aliases: `dataset`, `ds`. Datasets are versioned by time:
 `items --at <RFC3339>` recovers exactly the inputs a past
-experiment ran against.
+experiment ran against. Every dataset command takes
+`--project <name>`; without it, it works in the `default`
+project.
 
 | Subcommand              | Description                        |
 |-------------------------|------------------------------------|
@@ -998,7 +1256,7 @@ arrived. A run is queued, so `create` returns at once.
 
 | Subcommand      | Description                                    |
 |-----------------|------------------------------------------------|
-| `list`          | List runs, with their status                   |
+| `list`          | List runs; filter with `--start`, `--end`, `--status` |
 | `get <id>`      | Get a run                                      |
 | `create`        | Start a run from flags and/or `-f`             |
 | `cancel <id>`   | Cancel a queued or running run                 |
@@ -1008,7 +1266,13 @@ arrived. A run is queued, so `create` returns at once.
 oodle genai backfills create --name "Refund check, last week" \
   --evaluator-id "$RULE" --start -7d --sample-rate 0.1
 oodle genai backfills list
+oodle genai backfills list --start -30d --status failed,cancelled
 ```
+
+`list` filters on the server, by the time a run was created and
+by its status, so an old run is found even behind many newer
+ones. `-o json` adds `statusCounts`, the runs in each status over
+the time range.
 
 The window cannot end in the future and is at most 90 days.
 When an evaluator of the run reads other evaluators' scores,
@@ -1237,6 +1501,14 @@ pipelines and AI agents.
   ```bash
   oodle monitors delete mon-abc123 --force
   ```
+
+- **Request identity**: every request sends `User-Agent:
+  oodle-cli/<version> (<os>/<arch>; agent=<agent>; cmd=<command>)` and the
+  `OODLE-CLIENT`, `OODLE-CLIENT-AGENT` and `OODLE-CLIENT-COMMAND` headers.
+  The agent is the AI coding agent found from its environment variables
+  (for example `CLAUDECODE` for Claude Code); with no agent, `agent=` and
+  `OODLE-CLIENT-AGENT` are left out. Oodle uses these values to attribute
+  query load. They do not change what a request is allowed to do.
 
 - **Pipe-friendly**: when stdout is not a TTY, the default output format
   becomes JSON automatically. No interactive prompts are issued in

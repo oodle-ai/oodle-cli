@@ -183,6 +183,11 @@ func runAuthLogin(cmd *cobra.Command, flags *rootFlags, deploymentFlag string) e
 	}
 	codeChallenge := pkceS256(codeVerifier)
 
+	endpoint, err := fetchOAuthEndpoint(cmd.Context(), authServer)
+	if err != nil {
+		return err
+	}
+
 	redirectURL, codeCh, errCh, shutdown, err := startOAuthCallbackServer(out, state)
 	if err != nil {
 		return fmt.Errorf("starting OAuth callback server: %w", err)
@@ -190,11 +195,8 @@ func runAuthLogin(cmd *cobra.Command, flags *rootFlags, deploymentFlag string) e
 	defer shutdown(context.Background())
 
 	oauthCfg := &oauth2.Config{
-		ClientID: clientID,
-		Endpoint: oauth2.Endpoint{
-			AuthURL:  authServer + "/authorize",
-			TokenURL: authServer + "/oauth/token",
-		},
+		ClientID:    clientID,
+		Endpoint:    endpoint,
 		RedirectURL: redirectURL,
 		Scopes:      resolveRequestedScopes(meta.ScopesSupported),
 	}
@@ -260,6 +262,7 @@ func runAuthLogin(cmd *cobra.Command, flags *rootFlags, deploymentFlag string) e
 		OAuthRefreshToken: token.RefreshToken,
 		OAuthClientID:     clientID,
 		OAuthAuthServer:   authServer,
+		OAuthTokenURL:     endpoint.TokenURL,
 		Instance:          instance,
 		APIURL:            deploymentAPIURL,
 		Deployment:        deployment,
@@ -329,6 +332,7 @@ func runAuthLogout(cmd *cobra.Command) error {
 	existing.OAuthTokenExpiry = ""
 	existing.OAuthClientID = ""
 	existing.OAuthAuthServer = ""
+	existing.OAuthTokenURL = ""
 	if err := existing.Save(); err != nil {
 		return err
 	}
@@ -673,6 +677,88 @@ func fetchOAuthProtectedResourceMetadataFromURL(ctx context.Context, wellKnownUR
 		return nil, fmt.Errorf("decoding OAuth metadata from %s: %w", wellKnownURL, err)
 	}
 	return &meta, nil
+}
+
+// oauthAuthorizationServerMetadata holds the fields of RFC 8414
+// authorization server metadata that the login uses.
+type oauthAuthorizationServerMetadata struct {
+	Issuer                string `json:"issuer"`
+	AuthorizationEndpoint string `json:"authorization_endpoint"`
+	TokenEndpoint         string `json:"token_endpoint"`
+}
+
+// fetchOAuthEndpoint reads the authorize and token endpoints from the
+// metadata of the authorization server. The paths of the endpoints are
+// different for each server: an Oodle deployment that relays the login
+// serves them below /v1/api/oauth/. If the CLI added fixed paths to the
+// server URL, the browser would go to a page that the server does not
+// serve, and the login would never come back to the CLI.
+//
+// The RFC 8414 document comes first, then OpenID Connect discovery. Only
+// when the server serves neither do the Auth0 paths apply.
+func fetchOAuthEndpoint(ctx context.Context, authServer string) (oauth2.Endpoint, error) {
+	authServer = strings.TrimRight(authServer, "/")
+	metadataURLs := []string{
+		authServer + "/.well-known/oauth-authorization-server",
+		authServer + "/.well-known/openid-configuration",
+	}
+	for _, metadataURL := range metadataURLs {
+		meta, found, err := fetchOAuthAuthorizationServerMetadata(ctx, metadataURL)
+		if err != nil {
+			return oauth2.Endpoint{}, err
+		}
+		if !found {
+			continue
+		}
+		if meta.Issuer != "" && strings.TrimRight(meta.Issuer, "/") != authServer {
+			return oauth2.Endpoint{}, fmt.Errorf(
+				"OAuth metadata at %s names issuer %q, want %q",
+				metadataURL, meta.Issuer, authServer,
+			)
+		}
+		if meta.AuthorizationEndpoint == "" || meta.TokenEndpoint == "" {
+			return oauth2.Endpoint{}, fmt.Errorf(
+				"OAuth metadata at %s does not name the authorization and token endpoints",
+				metadataURL,
+			)
+		}
+		return oauth2.Endpoint{
+			AuthURL:  meta.AuthorizationEndpoint,
+			TokenURL: meta.TokenEndpoint,
+		}, nil
+	}
+	return oauth2.Endpoint{
+		AuthURL:  authServer + "/authorize",
+		TokenURL: authServer + "/oauth/token",
+	}, nil
+}
+
+// fetchOAuthAuthorizationServerMetadata returns found as false when the
+// server does not serve the document, so that the caller can try the next
+// one. Other failures are errors: a login with guessed endpoints fails
+// later, and with a less clear message.
+func fetchOAuthAuthorizationServerMetadata(ctx context.Context, metadataURL string) (meta *oauthAuthorizationServerMetadata, found bool, err error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, metadataURL, nil)
+	if err != nil {
+		return nil, false, err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, false, fmt.Errorf("requesting %s: %w", metadataURL, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, false, nil
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 8*1024))
+		return nil, false, fmt.Errorf("failed to fetch OAuth metadata from %s: status %d: %s", metadataURL, resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	meta = &oauthAuthorizationServerMetadata{}
+	if err := json.NewDecoder(resp.Body).Decode(meta); err != nil {
+		return nil, false, fmt.Errorf("decoding OAuth metadata from %s: %w", metadataURL, err)
+	}
+	return meta, true, nil
 }
 
 func fetchOAuthOrg(ctx context.Context, apiURL, accessToken string) (*oauthOrgResponse, error) {

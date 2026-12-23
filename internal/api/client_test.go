@@ -275,6 +275,42 @@ func TestOAuthRefreshFlowAndPersist(t *testing.T) {
 	}
 }
 
+func TestOAuthRefreshUsesSavedTokenURL(t *testing.T) {
+	var tokenPaths []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "token") {
+			tokenPaths = append(tokenPaths, r.URL.Path)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"access_token":"fresh-access","token_type":"Bearer","expires_in":3600}`))
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`[]`))
+	}))
+	defer srv.Close()
+
+	cfg := &config.Config{
+		OAuthAccessToken:  "expired-access",
+		OAuthRefreshToken: "refresh-token",
+		OAuthTokenExpiry:  time.Now().Add(-1 * time.Hour).UTC().Format(time.RFC3339),
+		OAuthClientID:     "client-id",
+		OAuthAuthServer:   srv.URL,
+		OAuthTokenURL:     srv.URL + "/v1/api/oauth/token",
+		APIURL:            srv.URL,
+		Instance:          "demo",
+	}
+	c, err := NewClient(cfg, 1)
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	if _, err := c.Inner.ListApiKeysWithResponse(context.Background(), "demo"); err != nil {
+		t.Fatalf("ListApiKeysWithResponse: %v", err)
+	}
+	if len(tokenPaths) != 1 || tokenPaths[0] != "/v1/api/oauth/token" {
+		t.Fatalf("token requests = %v, want one to /v1/api/oauth/token", tokenPaths)
+	}
+}
+
 func TestCheckResponse_OodleErrorJSON(t *testing.T) {
 	body, _ := json.Marshal(map[string]any{
 		"errors": []map[string]any{
@@ -556,5 +592,33 @@ func TestNoContentWithJSONContentType(t *testing.T) {
 	}
 	if resp.StatusCode() != http.StatusNoContent {
 		t.Errorf("status = %d", resp.StatusCode())
+	}
+}
+
+// TestWithSafeRetryRetriesPOST verifies that a marked POST is sent again with
+// the same body, so that the server can match it to the first attempt.
+func TestWithSafeRetryRetriesPOST(t *testing.T) {
+	var bodies []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		bodies = append(bodies, string(b))
+		if len(bodies) == 1 {
+			http.Error(w, "try again", http.StatusBadGateway)
+		}
+	}))
+	defer srv.Close()
+
+	req, err := http.NewRequestWithContext(WithSafeRetry(context.Background()), http.MethodPost, srv.URL,
+		strings.NewReader(`{"request_id":"r"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := (&http.Client{Transport: fastRetryTransport(http.DefaultTransport, 3)}).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || len(bodies) != 2 || bodies[0] != bodies[1] {
+		t.Errorf("status = %d, bodies = %q, want 200 and the same body two times", resp.StatusCode, bodies)
 	}
 }
