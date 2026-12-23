@@ -594,3 +594,31 @@ func TestNoContentWithJSONContentType(t *testing.T) {
 		t.Errorf("status = %d", resp.StatusCode())
 	}
 }
+
+// TestWithSafeRetryRetriesPOST verifies that a marked POST is sent again with
+// the same body, so that the server can match it to the first attempt.
+func TestWithSafeRetryRetriesPOST(t *testing.T) {
+	var bodies []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		bodies = append(bodies, string(b))
+		if len(bodies) == 1 {
+			http.Error(w, "try again", http.StatusBadGateway)
+		}
+	}))
+	defer srv.Close()
+
+	req, err := http.NewRequestWithContext(WithSafeRetry(context.Background()), http.MethodPost, srv.URL,
+		strings.NewReader(`{"request_id":"r"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := (&http.Client{Transport: fastRetryTransport(http.DefaultTransport, 3)}).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || len(bodies) != 2 || bodies[0] != bodies[1] {
+		t.Errorf("status = %d, bodies = %q, want 200 and the same body two times", resp.StatusCode, bodies)
+	}
+}

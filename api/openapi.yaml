@@ -2358,6 +2358,33 @@ components:
       properties:
         user_id:
           type: string
+    DeletedSLO:
+      type: object
+      description: DeletedSLO is an SLO that can come back for 30 days.
+      required:
+        - slo
+        - deleted_at
+      properties:
+        deleted_at:
+          type: string
+          format: date-time
+          description: DeletedAt is when it was deleted.
+        deleted_by:
+          type: string
+          description: DeletedBy is the user who deleted it.
+        slo:
+          $ref: '#/components/schemas/SLO'
+    DeletedSLOListResponse:
+      type: object
+      description: DeletedSLOListResponse holds the deleted SLOs of an instance.
+      required:
+        - slos
+      properties:
+        slos:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/DeletedSLO'
     DropRule:
       type: object
       description: DropRule is the API model for a metric drop rule.
@@ -5507,15 +5534,43 @@ components:
       required:
         - name
         - target_percent
-        - good_expr
       properties:
         alerts:
           $ref: '#/components/schemas/SLOAlerts'
+        corrected_good_expr:
+          type: string
+          description: |-
+            CorrectedGoodExpr is good_expr without the corrected times. It is set
+            only for an events SLO that has corrections. Oodle ignores it in a
+            request.
+        corrected_total_expr:
+          type: string
+          description: CorrectedTotalExpr is total_expr without the corrected times.
+        correction_term:
+          type: string
+          description: |-
+            CorrectionTerm is a PromQL scalar that is 1 in a corrected time. It is
+            set only for a time_slice or monitor SLO that has corrections.
         created_at:
           type: string
           format: date-time
           description: CreatedAt is when the SLO was created.
           nullable: true
+        created_by:
+          type: string
+          description: CreatedBy is the user who made the SLO. Oodle ignores it in a request.
+        description:
+          type: string
+          description: Description says what the SLO promises, and can have links.
+        editors:
+          type: array
+          description: |-
+            Editors are the emails of the users who can change the SLO, together
+            with its creator and the admins. With an empty list, every user with
+            the Editor role can. A request without it does not change it.
+          nullable: true
+          items:
+            type: string
         env:
           type: string
           description: |-
@@ -5525,9 +5580,20 @@ components:
           type: string
           description: |-
             GoodExpr is the PromQL that counts the good events in the window. It
-            must return one series with no labels, and each range must be the
-            window. A window above 7d needs a subquery, such as
+            must return one series with no labels, or one for each group of
+            group_by, and each range must be the window. A window above 7d needs a subquery, such as
             sum_over_time((sum(increase(x[5m])))[30d:5m]).
+        group_by:
+          type: array
+          description: |-
+            GroupBy are up to 5 label names. The SLO then also has a status for
+            each combination of their values. The queries must return one series
+            for each group, for example with sum by (region) (...). An events SLO
+            adds up the events of all groups. A time_slice SLO is good while all
+            groups are good.
+          nullable: true
+          items:
+            type: string
         id:
           type: string
           description: |-
@@ -5538,15 +5604,16 @@ components:
           type: integer
           description: |-
             IntervalSecs is how often Oodle calculates the SLO, in seconds. The
-            default is 60 and the longest is 300. It is always 300 for a window
-            above 7d.
+            default is 60 and the longest is 300. It is always 300 for an events
+            SLO with a window above 7d, and always 60 for a monitor SLO.
         kind:
           type: string
           description: |-
-            Kind is "events", which is the default, or "time_slice". A time_slice
-            SLO is the share of time that is good. Its good_expr is 1 in a good
-            interval and 0 in a bad one, and it has no total_expr. The kind of an
-            SLO cannot change.
+            Kind is "events", which is the default, "time_slice" or "monitor". A
+            time_slice SLO is the share of time that is good. Its good_expr is 1
+            in a good interval and 0 in a bad one, and it has no total_expr. A
+            monitor SLO is the share of time in which its monitor_ids do not
+            alert. The kind of an SLO cannot change.
         labels:
           type: object
           description: |-
@@ -5555,9 +5622,31 @@ components:
           nullable: true
           additionalProperties:
             type: string
+        monitor_ids:
+          type: array
+          description: |-
+            MonitorIDs are the 1 to 20 monitors of a monitor SLO. The SLO is the
+            share of time in which none of them has a critical alert. Oodle writes
+            its good_expr.
+          nullable: true
+          items:
+            type: string
+        more_windows:
+          type: array
+          description: |-
+            MoreWindows are up to 2 more windows, each with a target of its own.
+            The status and the alerts of the SLO are those of window.
+          nullable: true
+          items:
+            $ref: '#/components/schemas/SLOWindow'
         name:
           type: string
           description: Name is the display name of the SLO.
+        read_only:
+          type: boolean
+          description: |-
+            ReadOnly tells that the caller cannot change the SLO. Oodle ignores it
+            in a request.
         recording_rule_ids:
           type: array
           description: |-
@@ -5687,6 +5776,105 @@ components:
             problem, or 24h for a slow leak. The default is 1h. The alert also
             needs a high burn rate in the last 1/12 of the period, so that it
             ends soon after the errors do.
+    SLOCorrection:
+      type: object
+      description: |-
+        SLOCorrection is a time that does not count against an SLO, such as a
+        planned maintenance. An events SLO leaves out the events of that time, a
+        monitor SLO leaves out the time, and a time_slice SLO counts it as good.
+      required:
+        - category
+        - start
+      properties:
+        category:
+          type: string
+          description: |-
+            Category is Scheduled Maintenance, Outside Business Hours, Deployment
+            or Other.
+        created_at:
+          type: string
+          format: date-time
+          description: CreatedAt is when the correction was made.
+          nullable: true
+        created_by:
+          type: string
+          description: CreatedBy is the user who made the correction.
+        description:
+          type: string
+          description: Description says why the time does not count.
+        duration_secs:
+          type: integer
+          description: DurationSecs is the length of each occurrence of a repeated correction.
+        end:
+          type: string
+          format: date-time
+          description: End is the end of a correction that does not repeat.
+          nullable: true
+        id:
+          type: string
+          description: ID is made by Oodle, which ignores it in a create request.
+        rrule:
+          type: string
+          description: |-
+            RRule makes the correction repeat, as an iCalendar rule such as
+            FREQ=WEEKLY;BYDAY=SA,SU. FREQ is DAILY, WEEKLY, MONTHLY or YEARLY, and
+            INTERVAL, COUNT, UNTIL and BYDAY are permitted.
+        slo_id:
+          type: string
+          description: SLOID is the SLO that the correction is for. Set it or slo_query.
+        slo_query:
+          type: string
+          description: |-
+            SLOQuery selects SLOs by their labels, such as
+            "env:prod -team:payments service:web-*". It also applies to SLOs that
+            match later. It cannot change after the create.
+        start:
+          type: string
+          format: date-time
+          description: Start is the start of the correction, or of its first occurrence.
+        timezone:
+          type: string
+          description: |-
+            Timezone is the time zone of the repeats, such as America/New_York.
+            The default is UTC. An occurrence keeps its local time when the clocks
+            change.
+        updated_at:
+          type: string
+          format: date-time
+          description: UpdatedAt is when the correction was last changed.
+          nullable: true
+    SLOCorrectionBody:
+      type: object
+      description: SLOCorrectionBody holds one correction.
+      required:
+        - correction
+      properties:
+        correction:
+          $ref: '#/components/schemas/SLOCorrection'
+    SLOCorrectionList:
+      type: object
+      description: SLOCorrectionList holds corrections, newest first.
+      required:
+        - corrections
+      properties:
+        corrections:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/SLOCorrection'
+    SLOCorrectionRequest:
+      type: object
+      description: SLOCorrectionRequest is the body of a create or update of a correction.
+      required:
+        - correction
+      properties:
+        correction:
+          $ref: '#/components/schemas/SLOCorrection'
+        request_id:
+          type: string
+          description: |-
+            RequestID is an optional UUID that the client makes for one new
+            correction. A create that comes again with it makes no second one.
     SLOListResponse:
       type: object
       description: SLOListResponse holds the SLOs of an instance.
@@ -5704,6 +5892,23 @@ components:
       properties:
         slo:
           $ref: '#/components/schemas/SLO'
+    SLOWindow:
+      type: object
+      description: SLOWindow is one more window of an SLO.
+      required:
+        - window
+        - target_percent
+      properties:
+        target_percent:
+          type: number
+          description: TargetPercent is the target in this window.
+        warning_percent:
+          type: number
+          description: WarningPercent is an optional target above TargetPercent.
+          nullable: true
+        window:
+          type: string
+          description: Window is the rolling window, such as 30d.
     SamplingRule:
       type: object
       description: SamplingRule is the API model of a trace sampling rule.
@@ -9249,6 +9454,114 @@ paths:
               schema:
                 $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
         "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/deleted-slos:
+    get:
+      tags:
+        - SLOs
+      summary: List deleted SLOs
+      description: List the SLOs that were deleted in the last 30 days.
+      operationId: listDeletedSlos
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedSLOListResponse'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/deleted-slos/{id}/restore:
+    post:
+      tags:
+        - SLOs
+      summary: Restore a deleted SLO
+      description: Restore a deleted SLO with its ID, its history and its corrections.
+      operationId: restoreSlo
+      parameters:
+        - name: id
+          in: path
+          description: ID of the SLO, which is the slo_id label of its metrics.
+          required: true
+          schema:
+            type: string
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLOResponse'
+        "400":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "403":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "502":
           description: ""
           content:
             application/json:
@@ -17560,6 +17873,299 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/slo-corrections:
+    get:
+      tags:
+        - SLOs
+      summary: List SLO corrections
+      description: List the times that do not count against SLOs, newest first.
+      operationId: listSloCorrections
+      parameters:
+        - name: slo_id
+          in: query
+          description: Return only the corrections that apply to this SLO.
+          schema:
+            type: string
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLOCorrectionList'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+    post:
+      tags:
+        - SLOs
+      summary: Create an SLO correction
+      description: Create a correction, such as a planned maintenance. An events SLO leaves out the events of that time, a monitor SLO leaves out the time, and a time_slice SLO counts it as good. It also applies to times in the past.
+      operationId: createSloCorrection
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SLOCorrectionRequest'
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLOCorrectionBody'
+        "400":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "403":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "502":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/slo-corrections/{id}:
+    delete:
+      tags:
+        - SLOs
+      summary: Delete an SLO correction
+      description: Delete a correction. The time then counts again.
+      operationId: deleteSloCorrection
+      parameters:
+        - name: id
+          in: path
+          description: ID of the correction.
+          required: true
+          schema:
+            type: string
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "403":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "502":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+    get:
+      tags:
+        - SLOs
+      summary: Get an SLO correction
+      description: Get a correction.
+      operationId: getSloCorrection
+      parameters:
+        - name: id
+          in: path
+          description: ID of the correction.
+          required: true
+          schema:
+            type: string
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLOCorrectionBody'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+    put:
+      tags:
+        - SLOs
+      summary: Update an SLO correction
+      description: Replace a correction. Its SLOs, and whether it repeats, cannot change.
+      operationId: updateSloCorrection
+      parameters:
+        - name: id
+          in: path
+          description: ID of the correction.
+          required: true
+          schema:
+            type: string
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SLOCorrectionRequest'
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLOCorrectionBody'
+        "400":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "403":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "502":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
   /v1/api/instance/{instance}/slos:
     get:
       tags:
@@ -17686,6 +18292,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "403":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
         "404":
           description: ""
           content:
@@ -17796,6 +18408,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
         "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "403":
           description: ""
           content:
             application/json:

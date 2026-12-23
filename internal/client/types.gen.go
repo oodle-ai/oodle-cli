@@ -1644,6 +1644,24 @@ type DeleteUserRequest struct {
 	UserId string `json:"user_id"`
 }
 
+// DeletedSLO DeletedSLO is an SLO that can come back for 30 days.
+type DeletedSLO struct {
+	// DeletedAt DeletedAt is when it was deleted.
+	DeletedAt time.Time `json:"deleted_at"`
+
+	// DeletedBy DeletedBy is the user who deleted it.
+	DeletedBy *string `json:"deleted_by,omitempty"`
+
+	// Slo SLO is a service level objective: the share of good events in a rolling
+	// window, and the target for that share.
+	Slo SLO `json:"slo"`
+}
+
+// DeletedSLOListResponse DeletedSLOListResponse holds the deleted SLOs of an instance.
+type DeletedSLOListResponse struct {
+	Slos *[]DeletedSLO `json:"slos"`
+}
+
 // DropRule DropRule is the API model for a metric drop rule.
 type DropRule struct {
 	Enabled bool `json:"enabled"`
@@ -3562,18 +3580,48 @@ type SLO struct {
 	// changes and deletes them with the SLO.
 	Alerts *SLOAlerts `json:"alerts,omitempty"`
 
+	// CorrectedGoodExpr CorrectedGoodExpr is good_expr without the corrected times. It is set
+	// only for an events SLO that has corrections. Oodle ignores it in a
+	// request.
+	CorrectedGoodExpr *string `json:"corrected_good_expr,omitempty"`
+
+	// CorrectedTotalExpr CorrectedTotalExpr is total_expr without the corrected times.
+	CorrectedTotalExpr *string `json:"corrected_total_expr,omitempty"`
+
+	// CorrectionTerm CorrectionTerm is a PromQL scalar that is 1 in a corrected time. It is
+	// set only for a time_slice or monitor SLO that has corrections.
+	CorrectionTerm *string `json:"correction_term,omitempty"`
+
 	// CreatedAt CreatedAt is when the SLO was created.
 	CreatedAt *time.Time `json:"created_at,omitempty"`
+
+	// CreatedBy CreatedBy is the user who made the SLO. Oodle ignores it in a request.
+	CreatedBy *string `json:"created_by,omitempty"`
+
+	// Description Description says what the SLO promises, and can have links.
+	Description *string `json:"description,omitempty"`
+
+	// Editors Editors are the emails of the users who can change the SLO, together
+	// with its creator and the admins. With an empty list, every user with
+	// the Editor role can. A request without it does not change it.
+	Editors *[]string `json:"editors,omitempty"`
 
 	// Env Env is the environment that the SLO is for. An SLO without one
 	// shows in every environment.
 	Env *string `json:"env,omitempty"`
 
 	// GoodExpr GoodExpr is the PromQL that counts the good events in the window. It
-	// must return one series with no labels, and each range must be the
-	// window. A window above 7d needs a subquery, such as
+	// must return one series with no labels, or one for each group of
+	// group_by, and each range must be the window. A window above 7d needs a subquery, such as
 	// sum_over_time((sum(increase(x[5m])))[30d:5m]).
-	GoodExpr string `json:"good_expr"`
+	GoodExpr *string `json:"good_expr,omitempty"`
+
+	// GroupBy GroupBy are up to 5 label names. The SLO then also has a status for
+	// each combination of their values. The queries must return one series
+	// for each group, for example with sum by (region) (...). An events SLO
+	// adds up the events of all groups. A time_slice SLO is good while all
+	// groups are good.
+	GroupBy *[]string `json:"group_by,omitempty"`
 
 	// Id ID is the unique ID that Oodle gives the SLO when it creates it.
 	// It is the slo_id label of the recorded metrics and never changes.
@@ -3581,22 +3629,36 @@ type SLO struct {
 	Id *string `json:"id,omitempty"`
 
 	// IntervalSecs IntervalSecs is how often Oodle calculates the SLO, in seconds. The
-	// default is 60 and the longest is 300. It is always 300 for a window
-	// above 7d.
+	// default is 60 and the longest is 300. It is always 300 for an events
+	// SLO with a window above 7d, and always 60 for a monitor SLO.
 	IntervalSecs *int `json:"interval_secs,omitempty"`
 
-	// Kind Kind is "events", which is the default, or "time_slice". A time_slice
-	// SLO is the share of time that is good. Its good_expr is 1 in a good
-	// interval and 0 in a bad one, and it has no total_expr. The kind of an
-	// SLO cannot change.
+	// Kind Kind is "events", which is the default, "time_slice" or "monitor". A
+	// time_slice SLO is the share of time that is good. Its good_expr is 1
+	// in a good interval and 0 in a bad one, and it has no total_expr. A
+	// monitor SLO is the share of time in which its monitor_ids do not
+	// alert. The kind of an SLO cannot change.
 	Kind *string `json:"kind,omitempty"`
 
 	// Labels Labels are more labels of the SLO, such as its team. They are on the
 	// oodle_slo_info metric only.
 	Labels *map[string]string `json:"labels,omitempty"`
 
+	// MonitorIds MonitorIDs are the 1 to 20 monitors of a monitor SLO. The SLO is the
+	// share of time in which none of them has a critical alert. Oodle writes
+	// its good_expr.
+	MonitorIds *[]string `json:"monitor_ids,omitempty"`
+
+	// MoreWindows MoreWindows are up to 2 more windows, each with a target of its own.
+	// The status and the alerts of the SLO are those of window.
+	MoreWindows *[]SLOWindow `json:"more_windows,omitempty"`
+
 	// Name Name is the display name of the SLO.
 	Name string `json:"name"`
+
+	// ReadOnly ReadOnly tells that the caller cannot change the SLO. Oodle ignores it
+	// in a request.
+	ReadOnly *bool `json:"read_only,omitempty"`
 
 	// RecordingRuleIds RecordingRuleIDs are the recording rules of the SLO, in the order
 	// that they run. Oodle ignores them in a request.
@@ -3698,6 +3760,82 @@ type SLOBurnRateAlert struct {
 	Period *string `json:"period,omitempty"`
 }
 
+// SLOCorrection SLOCorrection is a time that does not count against an SLO, such as a
+// planned maintenance. An events SLO leaves out the events of that time, a
+// monitor SLO leaves out the time, and a time_slice SLO counts it as good.
+type SLOCorrection struct {
+	// Category Category is Scheduled Maintenance, Outside Business Hours, Deployment
+	// or Other.
+	Category string `json:"category"`
+
+	// CreatedAt CreatedAt is when the correction was made.
+	CreatedAt *time.Time `json:"created_at,omitempty"`
+
+	// CreatedBy CreatedBy is the user who made the correction.
+	CreatedBy *string `json:"created_by,omitempty"`
+
+	// Description Description says why the time does not count.
+	Description *string `json:"description,omitempty"`
+
+	// DurationSecs DurationSecs is the length of each occurrence of a repeated correction.
+	DurationSecs *int `json:"duration_secs,omitempty"`
+
+	// End End is the end of a correction that does not repeat.
+	End *time.Time `json:"end,omitempty"`
+
+	// Id ID is made by Oodle, which ignores it in a create request.
+	Id *string `json:"id,omitempty"`
+
+	// Rrule RRule makes the correction repeat, as an iCalendar rule such as
+	// FREQ=WEEKLY;BYDAY=SA,SU. FREQ is DAILY, WEEKLY, MONTHLY or YEARLY, and
+	// INTERVAL, COUNT, UNTIL and BYDAY are permitted.
+	Rrule *string `json:"rrule,omitempty"`
+
+	// SloId SLOID is the SLO that the correction is for. Set it or slo_query.
+	SloId *string `json:"slo_id,omitempty"`
+
+	// SloQuery SLOQuery selects SLOs by their labels, such as
+	// "env:prod -team:payments service:web-*". It also applies to SLOs that
+	// match later. It cannot change after the create.
+	SloQuery *string `json:"slo_query,omitempty"`
+
+	// Start Start is the start of the correction, or of its first occurrence.
+	Start time.Time `json:"start"`
+
+	// Timezone Timezone is the time zone of the repeats, such as America/New_York.
+	// The default is UTC. An occurrence keeps its local time when the clocks
+	// change.
+	Timezone *string `json:"timezone,omitempty"`
+
+	// UpdatedAt UpdatedAt is when the correction was last changed.
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+}
+
+// SLOCorrectionBody SLOCorrectionBody holds one correction.
+type SLOCorrectionBody struct {
+	// Correction SLOCorrection is a time that does not count against an SLO, such as a
+	// planned maintenance. An events SLO leaves out the events of that time, a
+	// monitor SLO leaves out the time, and a time_slice SLO counts it as good.
+	Correction SLOCorrection `json:"correction"`
+}
+
+// SLOCorrectionList SLOCorrectionList holds corrections, newest first.
+type SLOCorrectionList struct {
+	Corrections *[]SLOCorrection `json:"corrections"`
+}
+
+// SLOCorrectionRequest SLOCorrectionRequest is the body of a create or update of a correction.
+type SLOCorrectionRequest struct {
+	// Correction SLOCorrection is a time that does not count against an SLO, such as a
+	// planned maintenance. An events SLO leaves out the events of that time, a
+	// monitor SLO leaves out the time, and a time_slice SLO counts it as good.
+	Correction SLOCorrection `json:"correction"`
+
+	// RequestId RequestID is an optional UUID that the client makes for one new
+	// correction. A create that comes again with it makes no second one.
+	RequestId *string `json:"request_id,omitempty"`
+}
+
 // SLOListResponse SLOListResponse holds the SLOs of an instance.
 type SLOListResponse struct {
 	Slos *[]SLO `json:"slos"`
@@ -3708,6 +3846,18 @@ type SLOResponse struct {
 	// Slo SLO is a service level objective: the share of good events in a rolling
 	// window, and the target for that share.
 	Slo *SLO `json:"slo,omitempty"`
+}
+
+// SLOWindow SLOWindow is one more window of an SLO.
+type SLOWindow struct {
+	// TargetPercent TargetPercent is the target in this window.
+	TargetPercent float32 `json:"target_percent"`
+
+	// WarningPercent WarningPercent is an optional target above TargetPercent.
+	WarningPercent *float32 `json:"warning_percent,omitempty"`
+
+	// Window Window is the rolling window, such as 30d.
+	Window string `json:"window"`
 }
 
 // SamplingRule SamplingRule is the API model of a trace sampling rule.
@@ -5721,6 +5871,12 @@ type ListSiemSignalsParams struct {
 	To *int64 `form:"to,omitempty" json:"to,omitempty"`
 }
 
+// ListSloCorrectionsParams defines parameters for ListSloCorrections.
+type ListSloCorrectionsParams struct {
+	// SloId Return only the corrections that apply to this SLO.
+	SloId *string `form:"slo_id,omitempty" json:"slo_id,omitempty"`
+}
+
 // ListLabelsParams defines parameters for ListLabels.
 type ListLabelsParams struct {
 	// End End of the time range in epoch microseconds
@@ -6029,6 +6185,12 @@ type UpdateRecordingRuleJSONRequestBody = UpdateRecordingRuleRequest
 
 // UpdateSiemSignalsJSONRequestBody defines body for UpdateSiemSignals for application/json ContentType.
 type UpdateSiemSignalsJSONRequestBody = OodleApiServerAppsSiemUpdateSignalsRequest
+
+// CreateSloCorrectionJSONRequestBody defines body for CreateSloCorrection for application/json ContentType.
+type CreateSloCorrectionJSONRequestBody = SLOCorrectionRequest
+
+// UpdateSloCorrectionJSONRequestBody defines body for UpdateSloCorrection for application/json ContentType.
+type UpdateSloCorrectionJSONRequestBody = SLOCorrectionRequest
 
 // CreateSloJSONRequestBody defines body for CreateSlo for application/json ContentType.
 type CreateSloJSONRequestBody = CreateSLORequest

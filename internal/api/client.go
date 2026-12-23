@@ -119,6 +119,15 @@ func isIdempotent(method string) bool {
 	return idempotentMethods[method]
 }
 
+type safeRetryKey struct{}
+
+// WithSafeRetry marks the requests of ctx as safe to send again, whatever
+// their method. Use it only for a request that has an ID by which the server
+// finds an earlier attempt.
+func WithSafeRetry(ctx context.Context) context.Context {
+	return context.WithValue(ctx, safeRetryKey{}, true)
+}
+
 func newRetryTransport(base http.RoundTripper, maxRetries int) *retryTransport {
 	if base == nil {
 		base = http.DefaultTransport
@@ -140,12 +149,12 @@ func newRetryTransport(base http.RoundTripper, maxRetries int) *retryTransport {
 
 // RoundTrip executes the request, retrying transient failures. Only
 // idempotent methods (GET, HEAD, OPTIONS, PUT, DELETE) are retried; POST and
-// PATCH execute exactly once to avoid duplicating server-side side effects
+// PATCH execute exactly once, unless WithSafeRetry marks them, to avoid duplicating server-side side effects
 // (e.g. creating the same monitor twice when a 5xx is returned after the
 // resource was already persisted).
 func (t *retryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	// Non-idempotent methods bypass retry entirely.
-	if !isIdempotent(req.Method) {
+	if !isIdempotent(req.Method) && req.Context().Value(safeRetryKey{}) == nil {
 		return t.base.RoundTrip(req)
 	}
 

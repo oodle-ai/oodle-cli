@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
 	"github.com/oodle-ai/oodle-cli/internal/output"
@@ -27,8 +28,8 @@ total_expr: sum(increase(all_total[7d]))
 `
 
 type sloRequest struct {
-	method, path string
-	body         map[string]any
+	method, path, query string
+	body                map[string]any
 }
 
 // runSLOs runs one command against a server that gives status and answer
@@ -37,7 +38,7 @@ func runSLOs(t *testing.T, format output.Format, status int, answer string, args
 	t.Helper()
 	var got []sloRequest
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		req := sloRequest{method: r.Method, path: r.URL.Path}
+		req := sloRequest{method: r.Method, path: r.URL.Path, query: r.URL.RawQuery}
 		raw, _ := io.ReadAll(r.Body)
 		if len(raw) > 0 {
 			if err := json.Unmarshal(raw, &req.body); err != nil {
@@ -207,10 +208,168 @@ func TestSLOsShowTheReasonOfTheServer(t *testing.T) {
 	file := writeSLO(t, sloYAML)
 	for _, args := range [][]string{
 		{"list"}, {"get", "a"}, {"create", "-f", file}, {"update", "a", "-f", file}, {"delete", "a", "--force"},
+		{"deleted"}, {"restore", "a"}, {"corrections", "list"}, {"corrections", "get", "a"},
+		{"corrections", "create", "-f", file}, {"corrections", "update", "a", "-f", file},
+		{"corrections", "delete", "a", "--force"},
 	} {
 		_, _, err := runSLOs(t, output.FormatTable, 409, `{"errors":[{"message":"`+reason+`"}]}`, args...)
 		if err == nil || !strings.Contains(err.Error(), reason) {
 			t.Errorf("%v: err = %v, want the reason", args, err)
 		}
+	}
+}
+
+func TestSLOsTableShowsEachWindowWithItsTarget(t *testing.T) {
+	out, _, err := runSLOs(t, output.FormatCSV, 200, `{"slos":[{"id":"a","name":"Uptime","kind":"monitor","window":"7d",
+		"target_percent":99.9,"more_windows":[{"window":"30d","target_percent":99.5},{"window":"90d","target_percent":99}]}]}`, "list")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `a,Uptime,monitor,,,"7d, 30d, 90d","99.9, 99.5, 99",`
+	if !strings.Contains(out, "WINDOW") || !strings.Contains(out, want) {
+		t.Errorf("got:\n%s\nwant a line %s", out, want)
+	}
+}
+
+func TestSLOsSendTheNewFields(t *testing.T) {
+	file := writeSLO(t, `name: Uptime
+kind: monitor
+monitor_ids: [m1]
+target_percent: 99.9
+description: What we promise
+group_by: [region]
+editors: []
+more_windows:
+  - {window: 30d, target_percent: 99.5}
+`)
+	want := map[string]any{
+		"name": "Uptime", "kind": "monitor", "monitor_ids": []any{"m1"}, "target_percent": 99.9,
+		"description": "What we promise", "group_by": []any{"region"}, "editors": []any{},
+		"more_windows": []any{map[string]any{"window": "30d", "target_percent": 99.5}},
+	}
+	for _, args := range [][]string{{"create"}, {"update", "a"}} {
+		_, got, err := runSLOs(t, output.FormatJSON, 200, `{"slo":{"id":"a","name":"Uptime","target_percent":99.9}}`,
+			append(args, "-f", file)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got[0].body["slo"], want) {
+			t.Errorf("%v: slo = %v, want %v", args, got[0].body["slo"], want)
+		}
+	}
+}
+
+func TestSLOsCreateSendsANewRequestIDEachTime(t *testing.T) {
+	file := writeSLO(t, sloYAML)
+	seen := map[any]bool{}
+	for range 2 {
+		_, got, err := runSLOs(t, output.FormatJSON, 200, `{"slo":{"id":"a","name":"n","target_percent":99}}`, "create", "-f", file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, _ := got[0].body["request_id"].(string)
+		if uuid.Validate(id) != nil || seen[id] {
+			t.Errorf("request_id = %q, want a new UUID", id)
+		}
+		seen[id] = true
+	}
+}
+
+func TestSLOsDeletedAndRestore(t *testing.T) {
+	answer := `{"slos":[{"slo":{"id":"a","name":"Checkout","target_percent":99.9},"deleted_by":"a@example.com","deleted_at":"2027-01-02T03:04:05Z"}]}`
+	out, got, err := runSLOs(t, output.FormatTable, 200, answer, "deleted")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].method != http.MethodGet || got[0].path != "/v1/api/instance/inst/deleted-slos" {
+		t.Errorf("request = %+v", got[0])
+	}
+	for _, want := range []string{"Checkout", "a@example.com", "2027-01-02T03:04:05Z"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output has no %q:\n%s", want, out)
+		}
+	}
+
+	out, _, err = runSLOs(t, output.FormatJSON, 200, `{"slos":null}`, "deleted")
+	if err != nil || strings.TrimSpace(out) != "[]" {
+		t.Errorf("got %q, %v, want []", out, err)
+	}
+
+	out, got, err = runSLOs(t, output.FormatTable, 200, `{"slo":{"id":"a","name":"Checkout","target_percent":99.9}}`, "restore", "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].method != http.MethodPost || got[0].path != "/v1/api/instance/inst/deleted-slos/a/restore" || !strings.Contains(out, "Checkout") {
+		t.Errorf("request = %+v, output:\n%s", got[0], out)
+	}
+}
+
+const correctionsPath = "/v1/api/instance/inst/slo-corrections"
+
+func TestSLOCorrectionsList(t *testing.T) {
+	answer := `{"corrections":[
+		{"id":"c1","slo_id":"a","category":"Deployment","start":"2027-01-09T02:00:00Z","end":"2027-01-09T04:00:00Z","timezone":"UTC"},
+		{"id":"c2","slo_query":"env:prod","category":"Other","start":"2027-01-09T05:00:00Z","rrule":"FREQ=WEEKLY","duration_secs":86400}]}`
+	out, got, err := runSLOs(t, output.FormatCSV, 200, answer, "corrections", "list", "--slo", "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].path != correctionsPath || got[0].query != "slo_id=a" {
+		t.Errorf("request = %+v", got[0])
+	}
+	for _, want := range []string{
+		"c1,a,Deployment,2027-01-09T02:00:00Z,2027-01-09T04:00:00Z,2h0m0s,,UTC,",
+		"c2,env:prod,Other,2027-01-09T05:00:00Z,,24h0m0s,FREQ=WEEKLY,,",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output has no %q:\n%s", want, out)
+		}
+	}
+
+	out, got, err = runSLOs(t, output.FormatJSON, 200, `{"corrections":null}`, "corrections", "list")
+	if err != nil || strings.TrimSpace(out) != "[]" || got[0].query != "" {
+		t.Errorf("got %q, %v, query %q, want [] and no query", out, err, got[0].query)
+	}
+}
+
+func TestSLOCorrectionsWrite(t *testing.T) {
+	const answer = `{"correction":{"id":"c1","slo_id":"a","category":"Deployment","start":"2027-01-09T02:00:00Z","end":"2027-01-09T04:00:00Z"}}`
+	const plain = "slo_id: a\ncategory: Deployment\nstart: 2027-01-09T02:00:00Z\nend: 2027-01-09T04:00:00Z\n"
+	want := map[string]any{"correction": map[string]any{
+		"slo_id": "a", "category": "Deployment", "start": "2027-01-09T02:00:00Z", "end": "2027-01-09T04:00:00Z",
+	}}
+	nested := "correction:\n  " + strings.ReplaceAll(strings.TrimSpace(plain), "\n", "\n  ") + "\n"
+	for _, tt := range []struct {
+		file, method, path string
+		args               []string
+	}{
+		{plain, http.MethodPost, correctionsPath, []string{"create"}},
+		{nested, http.MethodPut, correctionsPath + "/c1", []string{"update", "c1"}},
+	} {
+		out, got, err := runSLOs(t, output.FormatTable, 200, answer,
+			append(append([]string{"corrections"}, tt.args...), "-f", writeSLO(t, tt.file))...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Only a create has a request ID: the server then finds the first try.
+		id, _ := got[0].body["request_id"].(string)
+		if _, err := uuid.Parse(id); (err == nil) != (tt.method == http.MethodPost) {
+			t.Errorf("%v: request_id = %q", tt.args, id)
+		}
+		delete(got[0].body, "request_id")
+		if got[0].method != tt.method || got[0].path != tt.path || !reflect.DeepEqual(got[0].body, want) {
+			t.Errorf("%v: request = %+v", tt.args, got[0])
+		}
+		if !strings.Contains(out, "c1") {
+			t.Errorf("%v: output has no ID:\n%s", tt.args, out)
+		}
+	}
+
+	out, got, err := runSLOs(t, output.FormatTable, 200, "{}", "corrections", "delete", "c1", "--force")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].method != http.MethodDelete || got[0].path != correctionsPath+"/c1" || !strings.Contains(out, "Deleted SLO correction c1") {
+		t.Errorf("delete request = %+v, output = %q", got[0], out)
 	}
 }

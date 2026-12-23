@@ -504,6 +504,9 @@ the target for that share. Oodle keeps it as a group of recording rules.
 | `create -f <file>`      | Create an SLO (`--dry-run` checks it only)             |
 | `update <id> -f <file>` | Replace an SLO (`--dry-run` checks it only)            |
 | `delete <id>`           | Delete an SLO, its recording rules and its alerts      |
+| `deleted`               | List the SLOs that were deleted in the last 30 days    |
+| `restore <id>`          | Restore a deleted SLO with its history                 |
+| `corrections`           | Manage the times that do not count (see below)         |
 
 ```yaml
 # slo.yaml
@@ -511,6 +514,11 @@ name: Checkout availability
 service: checkout
 window: 7d
 target_percent: 99.9
+more_windows:             # Up to 2 more windows
+  - window: 30d
+    target_percent: 99.5
+description: Customers can pay for their orders.
+editors: [owner@example.com]  # Without it, every Editor can change the SLO
 good_expr: sum_over_time((sum(increase(http_requests_total{service="checkout",code!~"5.."}[5m])) or vector(0))[7d:5m])
 total_expr: sum_over_time((sum(increase(http_requests_total{service="checkout"}[5m])) or vector(0))[7d:5m])
 alerts:
@@ -529,8 +537,55 @@ oodle slos create -f slo.yaml
 oodle slos list --service checkout
 ```
 
+An SLO has one of three kinds, which cannot change:
+
+- `events` (the default): the share of good events.
+- `time_slice`: the share of good time. The `good_expr` is 1 in a good interval
+  and 0 in a bad one, and there is no `total_expr`.
+- `monitor`: the share of time in which no monitor of `monitor_ids` has a
+  critical alert. Oodle writes the `good_expr`.
+
+```yaml
+# uptime.yaml
+name: Checkout uptime
+kind: monitor
+monitor_ids: [<monitor id>]
+target_percent: 99.9
+```
+
+For a status of each region, add `group_by: [region]` and write each query with
+`sum by (region) (...)`.
+
 Oodle makes the alerts and changes them with the SLO. An update with no
-`alerts` keeps them, and `alerts: {}` deletes them.
+`alerts` keeps them, and `alerts: {}` deletes them. An update with no `editors`
+keeps them too, and `editors: []` removes them.
+
+A correction is a time that does not count against an SLO, such as a planned
+maintenance:
+
+| Subcommand                          | Description                              |
+|-------------------------------------|------------------------------------------|
+| `corrections list`                  | List corrections (`--slo <slo id>`)      |
+| `corrections get <id>`              | Get a correction                         |
+| `corrections create -f <file>`      | Create a correction                      |
+| `corrections update <id> -f <file>` | Replace a correction                     |
+| `corrections delete <id>`           | Delete a correction                      |
+
+```yaml
+# weekend.yaml: each weekend, for all SLOs of the environment prod
+slo_query: env:prod       # Or slo_id: <slo id>
+category: Outside Business Hours
+start: 2027-01-09T00:00:00-05:00
+rrule: FREQ=WEEKLY;BYDAY=SA,SU
+duration_secs: 86400      # For one time only: use end, and no rrule
+timezone: America/New_York
+```
+
+```bash
+oodle slos corrections create -f weekend.yaml
+oodle slos corrections list --slo <slo id>
+oodle slos restore <slo id>
+```
 
 You can change an SLO that the Datadog migration made. After that, the next
 migration leaves it as it is in Oodle.
