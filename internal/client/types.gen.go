@@ -18,22 +18,46 @@ const (
 
 // Defines values for LogFilterMatchOperator.
 const (
-	Contains     LogFilterMatchOperator = "contains"
-	Exists       LogFilterMatchOperator = "exists"
-	Is           LogFilterMatchOperator = "is"
-	MatchesRegex LogFilterMatchOperator = "matches regex"
+	LogFilterMatchOperatorContains     LogFilterMatchOperator = "contains"
+	LogFilterMatchOperatorExists       LogFilterMatchOperator = "exists"
+	LogFilterMatchOperatorIs           LogFilterMatchOperator = "is"
+	LogFilterMatchOperatorMatchesRegex LogFilterMatchOperator = "matches regex"
 )
 
 // Valid indicates whether the value is a known member of the LogFilterMatchOperator enum.
 func (e LogFilterMatchOperator) Valid() bool {
 	switch e {
-	case Contains:
+	case LogFilterMatchOperatorContains:
 		return true
-	case Exists:
+	case LogFilterMatchOperatorExists:
 		return true
-	case Is:
+	case LogFilterMatchOperatorIs:
 		return true
-	case MatchesRegex:
+	case LogFilterMatchOperatorMatchesRegex:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LogFilterOperator.
+const (
+	LogFilterOperatorContains     LogFilterOperator = "contains"
+	LogFilterOperatorExists       LogFilterOperator = "exists"
+	LogFilterOperatorIs           LogFilterOperator = "is"
+	LogFilterOperatorMatchesRegex LogFilterOperator = "matches regex"
+)
+
+// Valid indicates whether the value is a known member of the LogFilterOperator enum.
+func (e LogFilterOperator) Valid() bool {
+	switch e {
+	case LogFilterOperatorContains:
+		return true
+	case LogFilterOperatorExists:
+		return true
+	case LogFilterOperatorIs:
+		return true
+	case LogFilterOperatorMatchesRegex:
 		return true
 	default:
 		return false
@@ -130,32 +154,109 @@ func (e PrometheusQueryResponseStatus) Valid() bool {
 	}
 }
 
+// Defines values for SyntheticHTTPRuleConfigContentAssertionsOperator.
+const (
+	Contains     SyntheticHTTPRuleConfigContentAssertionsOperator = "contains"
+	Equals       SyntheticHTTPRuleConfigContentAssertionsOperator = "equals"
+	MatchesRegex SyntheticHTTPRuleConfigContentAssertionsOperator = "matches_regex"
+	NotContains  SyntheticHTTPRuleConfigContentAssertionsOperator = "not_contains"
+)
+
+// Valid indicates whether the value is a known member of the SyntheticHTTPRuleConfigContentAssertionsOperator enum.
+func (e SyntheticHTTPRuleConfigContentAssertionsOperator) Valid() bool {
+	switch e {
+	case Contains:
+		return true
+	case Equals:
+		return true
+	case MatchesRegex:
+		return true
+	case NotContains:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SyntheticHTTPRuleConfigContentAssertionsSource.
+const (
+	Body   SyntheticHTTPRuleConfigContentAssertionsSource = "body"
+	Header SyntheticHTTPRuleConfigContentAssertionsSource = "header"
+)
+
+// Valid indicates whether the value is a known member of the SyntheticHTTPRuleConfigContentAssertionsSource enum.
+func (e SyntheticHTTPRuleConfigContentAssertionsSource) Valid() bool {
+	switch e {
+	case Body:
+		return true
+	case Header:
+		return true
+	default:
+		return false
+	}
+}
+
+// AWSAlertDelay AWSAlertDelay is the delay at which Oodle evaluates the alerts and the
+// recording rules on aws_ metrics of an instance. The pull settings of each
+// AWS account give the delay that the account needs, and the instance can
+// set its own delay instead.
+type AWSAlertDelay struct {
+	// AlertDelaySeconds AlertDelaySeconds is the delay that the instance set. 0 means not set:
+	// Oodle then uses RecommendedAlertDelaySeconds.
+	AlertDelaySeconds int `json:"alertDelaySeconds"`
+
+	// EffectiveAlertDelaySeconds EffectiveAlertDelaySeconds is the delay that Oodle uses.
+	EffectiveAlertDelaySeconds int `json:"effectiveAlertDelaySeconds"`
+
+	// RecommendedAlertDelaySeconds RecommendedAlertDelaySeconds is the longest delay that the pull
+	// settings of the AWS accounts of the instance need. A rule can read
+	// the data of every account, so a shorter delay can make a rule read
+	// minutes that are not pulled yet.
+	RecommendedAlertDelaySeconds int `json:"recommendedAlertDelaySeconds"`
+}
+
 // AnonymousType1 defines model for AnonymousType1.
 type AnonymousType1 = map[string]interface{}
 
+// AnonymousType2 defines model for AnonymousType2.
+type AnonymousType2 = map[string]interface{}
+
+// AnonymousType3 defines model for AnonymousType3.
+type AnonymousType3 = map[string]interface{}
+
 // ApiKey defines model for ApiKey.
 type ApiKey struct {
-	CreatedAtEpochMillis  int       `json:"createdAtEpochMillis"`
-	DeletedAtEpochMillis  *int      `json:"deletedAtEpochMillis,omitempty"`
-	ExpiresAtEpochMillis  int       `json:"expiresAtEpochMillis"`
-	Id                    string    `json:"id"`
-	IsPrimary             bool      `json:"isPrimary"`
-	LastUsedAtEpochMillis int       `json:"lastUsedAtEpochMillis"`
-	Name                  string    `json:"name"`
-	Roles                 *[]string `json:"roles,omitempty"`
-	Scopes                *[]string `json:"scopes,omitempty"`
-	Token                 string    `json:"token"`
-	UpdatedAtEpochMillis  int       `json:"updatedAtEpochMillis"`
+	Access               string `json:"access"`
+	CreatedAtEpochMillis int    `json:"createdAtEpochMillis"`
+
+	// CreatedBy CreatedBy is empty for keys that an API key created, and for keys
+	// created before it was recorded.
+	CreatedBy             *string `json:"createdBy,omitempty"`
+	DeletedAtEpochMillis  *int    `json:"deletedAtEpochMillis,omitempty"`
+	ExpiresAtEpochMillis  int     `json:"expiresAtEpochMillis"`
+	Id                    string  `json:"id"`
+	IsPrimary             bool    `json:"isPrimary"`
+	LastUsedAtEpochMillis int     `json:"lastUsedAtEpochMillis"`
+	Name                  string  `json:"name"`
+
+	// OwnerEmail OwnerEmail is set only on personal keys.
+	OwnerEmail           *string   `json:"ownerEmail,omitempty"`
+	Roles                *[]string `json:"roles,omitempty"`
+	Scopes               *[]string `json:"scopes,omitempty"`
+	Token                string    `json:"token"`
+	UpdatedAtEpochMillis int       `json:"updatedAtEpochMillis"`
 }
 
-// Authorization Authorization contains HTTP authorization credentials.
-type Authorization struct {
-	Credentials     *string `json:"credentials,omitempty"`
-	CredentialsFile *string `json:"credentials_file,omitempty"`
+// ApiKeyPermissions ApiKeyPermissions tells what kind of API key the caller may create.
+type ApiKeyPermissions struct {
+	// AccessOptions AccessOptions lists the access values the caller may give a new key.
+	AccessOptions *[]string `json:"accessOptions"`
 
-	// CredentialsRef CredentialsRef is the name of the secret within the secret manager to use as credentials.
-	CredentialsRef *string `json:"credentials_ref,omitempty"`
-	Type           *string `json:"type,omitempty"`
+	// AssignableRoles AssignableRoles lists the roles the caller may give a key.
+	AssignableRoles *[]string `json:"assignableRoles"`
+
+	// CanCreate CanCreate is true when the caller may create at least one kind of key.
+	CanCreate bool `json:"canCreate"`
 }
 
 // AzureMetricsIntegration AzureMetricsIntegration is the API-facing config for an Azure Monitor metric
@@ -198,8 +299,7 @@ type AzureServiceFilter struct {
 }
 
 // BackfillAlsoRun AlsoRun is an evaluator a backfill runs because a chosen one
-// reads its scores. The run adds it the same way, so the
-// caller sees here what the run will write.
+// reads its scores.
 type BackfillAlsoRun struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
@@ -240,7 +340,7 @@ type BackfillRequest struct {
 type BackfillRun struct {
 	// AlsoRuns AlsoRuns are the evaluators the run adds because a chosen
 	// one reads their scores. Only the create answer carries
-	// them; the run works out the same set again.
+	// them.
 	AlsoRuns *[]BackfillAlsoRun `json:"alsoRuns,omitempty"`
 
 	// Config Request is what the caller asks for.
@@ -255,20 +355,6 @@ type BackfillRun struct {
 	// with the batch markers it can see to show progress.
 	TotalBuckets int    `json:"totalBuckets"`
 	UpdatedAt    string `json:"updatedAt"`
-}
-
-// BasicAuth BasicAuth contains basic HTTP authentication credentials.
-type BasicAuth struct {
-	Password     *string `json:"password,omitempty"`
-	PasswordFile *string `json:"password_file,omitempty"`
-
-	// PasswordRef PasswordRef is the name of the secret within the secret manager to use as the password.
-	PasswordRef  *string `json:"password_ref,omitempty"`
-	Username     string  `json:"username"`
-	UsernameFile *string `json:"username_file,omitempty"`
-
-	// UsernameRef UsernameRef is the name of the secret within the secret manager to use as the username.
-	UsernameRef *string `json:"username_ref,omitempty"`
 }
 
 // BulkDeleteMonitorsRequest BulkDeleteMonitorsRequest is the JSON body of `DELETE /monitors`.
@@ -310,12 +396,98 @@ type BulkSendInvitationResultItem struct {
 	Invitation *UserInvitation `json:"invitation,omitempty"`
 }
 
+// CloudWatchDatasource CloudWatchDatasource is a Grafana CloudWatch datasource that queries one AWS
+// account through an IAM role in that account.
+type CloudWatchDatasource struct {
+	// AccountId AccountID is the AWS account ID. When RoleSource is AWS_INTEGRATION, it
+	// comes from the AWS integration account and the request value is ignored.
+	AccountId *string `json:"accountId,omitempty"`
+
+	// AwsIntegrationId AWSIntegrationID is the ID of the AWS integration account whose role the
+	// datasource uses. It is required when RoleSource is AWS_INTEGRATION.
+	AwsIntegrationId *string `json:"awsIntegrationId,omitempty"`
+
+	// CrossAccountObservability CrossAccountObservability records whether the new role was created with
+	// the permissions that list the source accounts linked to a CloudWatch
+	// cross-account observability monitoring account.
+	CrossAccountObservability *bool `json:"crossAccountObservability,omitempty"`
+
+	// CustomMetricsNamespaces CustomMetricsNamespaces are the custom CloudWatch namespaces that you can
+	// query in addition to the AWS namespaces.
+	CustomMetricsNamespaces *[]string `json:"customMetricsNamespaces,omitempty"`
+
+	// DefaultRegion DefaultRegion is the AWS region that queries use when they do not set one.
+	DefaultRegion string `json:"defaultRegion"`
+
+	// ExternalId ExternalID is the external ID in the trust policy of the role. When
+	// RoleSource is AWS_INTEGRATION, it comes from the AWS integration account.
+	ExternalId *string `json:"externalId,omitempty"`
+
+	// LaunchCFStackRegion LaunchCFStackRegion is the AWS region where the CloudFormation stack of a
+	// new role was created.
+	LaunchCFStackRegion *string `json:"launchCFStackRegion,omitempty"`
+
+	// LogsAccess LogsAccess records whether the new role was created with CloudWatch Logs
+	// read access.
+	LogsAccess *bool `json:"logsAccess,omitempty"`
+
+	// RoleArn RoleArn is the IAM role that Grafana assumes. When RoleSource is
+	// AWS_INTEGRATION, it comes from the AWS integration account.
+	RoleArn *string `json:"roleArn,omitempty"`
+
+	// RoleSource RoleSource is AWS_INTEGRATION to use the IAM role of an AWS account that
+	// the AWS integration connects, or NEW_ROLE to use a role created for this
+	// datasource.
+	RoleSource string `json:"roleSource"`
+}
+
+// CloudWatchMetricNameFilter CloudWatchMetricNameFilter limits the series that Oodle pulls from one
+// CloudWatch namespace. Exactly one of IncludeOnly and ExcludeOnly has
+// patterns. A pattern matches the full Oodle metric name (for example
+// aws_ec2_cpuutilization_maximum), case is ignored, `*` matches zero or more
+// characters and `?` matches one character.
+type CloudWatchMetricNameFilter struct {
+	// ExcludeOnly ExcludeOnly drops the series whose Oodle metric name matches a
+	// pattern.
+	ExcludeOnly *[]string `json:"excludeOnly,omitempty"`
+
+	// IncludeOnly IncludeOnly keeps only the series whose Oodle metric name matches a
+	// pattern.
+	IncludeOnly *[]string `json:"includeOnly,omitempty"`
+
+	// Namespace Namespace is a CloudWatch namespace, for example AWS/EC2.
+	Namespace string `json:"namespace"`
+}
+
 // CloudWatchMetricPullIntegration defines model for CloudWatchMetricPullIntegration.
 type CloudWatchMetricPullIntegration struct {
-	AccountId                   *string                             `json:"accountId,omitempty"`
-	ExternalId                  *string                             `json:"externalId,omitempty"`
-	LaunchCFStackRegion         *string                             `json:"launchCFStackRegion,omitempty"`
-	LaunchCFStackURL            *string                             `json:"launchCFStackURL,omitempty"`
+	AccountId           *string `json:"accountId,omitempty"`
+	ExternalId          *string `json:"externalId,omitempty"`
+	LaunchCFStackRegion *string `json:"launchCFStackRegion,omitempty"`
+	LaunchCFStackURL    *string `json:"launchCFStackURL,omitempty"`
+
+	// MetricNameFilters MetricNameFilters limits the metrics pulled from each namespace, with at
+	// most one filter for each namespace. An update without this field keeps
+	// the stored filters, and an empty list removes them. A read always
+	// returns a list, empty when no namespace has a filter.
+	MetricNameFilters *[]CloudWatchMetricNameFilter `json:"metricNameFilters,omitempty"`
+
+	// PullDelaySeconds PullDelaySeconds is how old the newest data is that each pull asks
+	// for: 0 for the default of the pull interval (300 for the standard
+	// interval, 180 for a shorter one), or whole minutes from 60 to 600.
+	// A shorter delay gives newer data, but CloudWatch can still change a
+	// value in the first minutes after its period ends. An update without
+	// this field keeps the stored delay. A read always returns it.
+	PullDelaySeconds *int `json:"pullDelaySeconds,omitempty"`
+
+	// PullIntervalSeconds PullIntervalSeconds is how often Oodle pulls the metrics of the
+	// account: 60, 120 or 300 (the standard interval). A shorter interval
+	// gives newer data and lets alerts on the metrics of the account run
+	// with a shorter delay. Each pull is a GetMetricData request that AWS
+	// bills, so the AWS bill for the pull is 300 / PullIntervalSeconds
+	// times the bill of the standard interval. An update without this
+	// field keeps the stored interval. A read always returns it.
+	PullIntervalSeconds         *int                                `json:"pullIntervalSeconds,omitempty"`
 	Regions                     *[]string                           `json:"regions,omitempty"`
 	ResourceTypesSearchTagsList *[]CloudWatchResourceTypeSearchTags `json:"resourceTypesSearchTagsList,omitempty"`
 	RoleArn                     *string                             `json:"roleArn,omitempty"`
@@ -532,6 +704,11 @@ type CodeEvalTestRunRequest struct {
 	// will actually run on.
 	Prompt *string `json:"prompt,omitempty"`
 
+	// RequestTemplate RequestTemplate is a webhook evaluator draft's request
+	// body. Omitted, the stored template's applies, then the
+	// default.
+	RequestTemplate *string `json:"requestTemplate,omitempty"`
+
 	// Scores Scores are the scores of other evaluators, by evaluator
 	// name, that the code reads through `ctx.scores`. A test
 	// run has no other evaluators running, so the caller
@@ -562,31 +739,52 @@ type CodeEvalTestRunRequest struct {
 	// VariableMapping VariableMapping maps each prompt variable to where its
 	// value is read from, as an evaluation rule's does.
 	VariableMapping interface{} `json:"variableMapping,omitempty"`
+
+	// WebhookId WebhookID runs a webhook evaluator draft: the span is
+	// posted to that webhook and the reply read as a score.
+	// Omitted, a stored webhook template uses its own.
+	WebhookId *string `json:"webhookId,omitempty"`
 }
 
-// CodeEvalTestRunResponse CodeEvalTestRunResponse is what a test run returns. The
-// fields present depend on what ran:
+// CodeEvalTestRunResponse CodeEvalTestRunResponse is what a test run returns. The fields
+// present depend on what ran:
 //
 //   - code: `scores`, `logs` and `duration_ms`, or `error`
 //     as `{code, message}` (for example BLOCKED_IMPORT,
 //     INVALID_PARAMS, LIBRARY_NOT_FOUND, TIMEOUT).
 //   - a judge: `score`, `reasoning`, `raw_output` and the token
 //     counts, or `error` as a string naming the provider failure.
+//   - a webhook evaluator: `score`, `data_type`, `label`,
+//     `reasoning` (the reply's `reason`), `metadata` and
+//     `webhook` (the exchange), or `error` as a string with
+//     `webhook` still set.
 //
 // A failed run is a 200 with `error` set: the person drafting the
 // code can act on it.
 type CodeEvalTestRunResponse struct {
+	// DataType DataType is NUMERIC or BOOLEAN for a webhook evaluator.
+	DataType   *string  `json:"data_type,omitempty"`
 	DurationMs *float32 `json:"duration_ms,omitempty"`
 
 	// Error Error is `{code, message}` for code, a string for a judge.
-	Error        *CodeEvalTestRunResponse_Error `json:"error,omitempty"`
-	InputTokens  *int                           `json:"input_tokens,omitempty"`
-	Logs         *string                        `json:"logs,omitempty"`
-	OutputTokens *int                           `json:"output_tokens,omitempty"`
-	RawOutput    *string                        `json:"raw_output,omitempty"`
-	Reasoning    *string                        `json:"reasoning,omitempty"`
-	Score        *float32                       `json:"score,omitempty"`
-	Scores       *[]InputScore                  `json:"scores,omitempty"`
+	Error       *CodeEvalTestRunResponse_Error `json:"error,omitempty"`
+	InputTokens *int                           `json:"input_tokens,omitempty"`
+
+	// Label Label is the webhook reply's `label`.
+	Label *string `json:"label,omitempty"`
+	Logs  *string `json:"logs,omitempty"`
+
+	// Metadata Metadata is the webhook reply's `metadata` object.
+	Metadata     interface{}   `json:"metadata,omitempty"`
+	OutputTokens *int          `json:"output_tokens,omitempty"`
+	RawOutput    *string       `json:"raw_output,omitempty"`
+	Reasoning    *string       `json:"reasoning,omitempty"`
+	Score        *float32      `json:"score,omitempty"`
+	Scores       *[]InputScore `json:"scores,omitempty"`
+
+	// Webhook WebhookCall is one request to a webhook and what came back,
+	// as the test endpoint reports it.
+	Webhook *WebhookCall `json:"webhook,omitempty"`
 }
 
 // CodeEvalTestRunResponseError0 A judge run's failure, such as a provider error.
@@ -603,8 +801,8 @@ type CodeEvalTestRunResponse_Error struct {
 	union json.RawMessage
 }
 
-// CodeLibrary CodeLibrary is one Python module the customer writes once and
-// imports from many code evaluators as `shared.<name>`.
+// CodeLibrary CodeLibrary is one Python module written once and imported
+// from many code evaluators as `shared.<name>`.
 type CodeLibrary struct {
 	CreatedAt   string  `json:"createdAt"`
 	CreatedBy   *string `json:"createdBy,omitempty"`
@@ -651,6 +849,21 @@ type CodeLibraryVersion struct {
 	CreatedBy  *string `json:"createdBy,omitempty"`
 	SourceCode *string `json:"sourceCode,omitempty"`
 	Version    int     `json:"version"`
+}
+
+// ComparedRow ComparedRow is one row key with the row of each compared
+// experiment that has it.
+type ComparedRow struct {
+	Key  string            `json:"key"`
+	Rows *[]ComparedRowRef `json:"rows"`
+}
+
+// ComparedRowRef ComparedRowRef is the row of one experiment, with its scores.
+// Row is absent when the experiment has no row for the key.
+type ComparedRowRef struct {
+	ExperimentId string              `json:"experimentId"`
+	Row          *DatasetRunItem     `json:"row,omitempty"`
+	Scores       *map[string]float32 `json:"scores,omitempty"`
 }
 
 // Condition Condition is a model for a condition to be evaluated in monitors.
@@ -706,6 +919,10 @@ type ConfluentCloudIntegrationWrapper struct {
 
 // CreateApiKeyRequest defines model for CreateApiKeyRequest.
 type CreateApiKeyRequest struct {
+	// Access Access is optional. When it is absent, an admin gets an organization
+	// key and other users get a personal key, which is the only kind they
+	// may create.
+	Access *string   `json:"access,omitempty"`
 	Name   string    `json:"name"`
 	Roles  *[]string `json:"roles,omitempty"`
 	Scopes *[]string `json:"scopes"`
@@ -762,7 +979,11 @@ type CreateDatasetRunItemRequest struct {
 
 // CreateDropRuleRequest CreateDropRuleRequest is the request body for creating a drop rule.
 type CreateDropRuleRequest struct {
-	Filters *[]MetricLabelMatcher `json:"filters"`
+	// Enabled Enabled defaults to true on create and to the current state on
+	// update, so a client that does not know the field changes nothing.
+	Enabled          *bool                 `json:"enabled,omitempty"`
+	ExpiresAtEpochMs *int                  `json:"expires_at_epoch_ms,omitempty"`
+	Filters          *[]MetricLabelMatcher `json:"filters"`
 
 	// MetricName Matcher specifies a rule, which can match or set of labels or not.
 	MetricName MetricLabelMatcher `json:"metric_name"`
@@ -796,13 +1017,28 @@ type CreateEvalTemplateRequest struct {
 	// from an omitted field.)
 	HigherIsBetter *bool `json:"higherIsBetter,omitempty"`
 
+	// Id ID is optional. Send it to keep the id of a template
+	// that is kept in a file, as git sync does, so that the
+	// same file always maps to the same template. It must
+	// be a UUID that no template uses. Omit it and the
+	// server makes one.
+	Id *string `json:"id,omitempty"`
+
 	// LibraryPins LibraryPins maps a shared library name to the version
 	// the code runs. A library the code imports with no pin
 	// runs at its latest version. Only code templates may pin.
-	LibraryPins  *map[string]int `json:"libraryPins,omitempty"`
-	ModelParams  interface{}     `json:"modelParams,omitempty"`
-	Name         string          `json:"name"`
-	OutputSchema interface{}     `json:"outputSchema,omitempty"`
+	LibraryPins *map[string]int `json:"libraryPins,omitempty"`
+
+	// ModelParams ModelParams holds the judge settings. For a webhook
+	// evaluator it is `{"webhookId": "...", "requestTemplate":
+	// "..."}`: the webhook to call and, optionally, the request
+	// body with `{{input}}`, `{{output}}`, `{{expected_output}}`,
+	// `{{metadata}}`, `{{trace_id}}`, `{{span_id}}`,
+	// `{{span_name}}` and `{{tool.name}}` / `{{tool.arguments}}` /
+	// `{{tool.result}}` placeholders.
+	ModelParams  interface{} `json:"modelParams,omitempty"`
+	Name         string      `json:"name"`
+	OutputSchema interface{} `json:"outputSchema,omitempty"`
 
 	// Params Params declares the settings of a code evaluator. Each
 	// evaluator made from the template sets its own values,
@@ -824,13 +1060,17 @@ type CreateEvalTemplateRequest struct {
 	SourceCode         *string `json:"sourceCode,omitempty"`
 	SourceCodeLanguage *string `json:"sourceCodeLanguage,omitempty"`
 
-	// Type Type is "llm", "code" or "output_comparer".
+	// Type Type is "llm", "code", "output_comparer" or "webhook".
 	//
 	// An output comparer is an LLM judge with ground truth: its
 	// prompt may use {{expected_output}} and {{output}}, and it
 	// only runs inside an experiment, where the dataset item
 	// supplies the expected output. It is skipped on live
 	// traffic, which has none.
+	//
+	// A webhook evaluator posts each span or experiment item to
+	// a stored webhook and stores the score in the reply. It
+	// needs no LLM connection.
 	Type string    `json:"type"`
 	Vars *[]string `json:"vars,omitempty"`
 }
@@ -843,16 +1083,33 @@ type CreateEvaluationRuleRequest struct {
 
 	// DependsOnRuleIds DependsOnRuleIDs gates this rule on other rules' scores.
 	// Cycles and self-references are rejected.
-	DependsOnRuleIds *[]string   `json:"dependsOnRuleIds,omitempty"`
-	Enabled          *bool       `json:"enabled,omitempty"`
-	EvaluatorId      string      `json:"evaluatorId"`
-	Filters          interface{} `json:"filters,omitempty"`
+	DependsOnRuleIds *[]string `json:"dependsOnRuleIds,omitempty"`
+	Enabled          *bool     `json:"enabled,omitempty"`
+	EvaluatorId      string    `json:"evaluatorId"`
+
+	// Filters Filters pick the spans the evaluator scores: a list of
+	// {"name", "type", "value"}. An attribute is named with its
+	// kind, "span::gen_ai.operation.name" or
+	// "resource::service.name"; a dotted name without it is
+	// refused. "type" is 0 (equals), 1 (not equals), 2 (regex),
+	// 3 (not regex), 4 (one of) or 5 (not one of), the last two
+	// with a "multi_value" list, or "GT"/"GTE"/"LT"/"LTE". The
+	// words eq, neq, re, nre, oneof, not_oneof, gt, gte, lt and
+	// lte are accepted and stored as those.
+	Filters interface{} `json:"filters,omitempty"`
 
 	// GenerationSpansOnly GenerationSpansOnly limits the rule to leaf model
 	// calls. Absent means true, which is what every rule did
 	// before the field existed.
-	GenerationSpansOnly *bool   `json:"generationSpansOnly,omitempty"`
-	LlmConnectionId     *string `json:"llmConnectionId,omitempty"`
+	GenerationSpansOnly *bool `json:"generationSpansOnly,omitempty"`
+
+	// Id ID is optional. Send it to keep the id of an
+	// evaluator that is kept in a file, as git sync does,
+	// so that the same file always maps to the same
+	// evaluator. It must be a UUID that no evaluator uses.
+	// Omit it and the server makes one.
+	Id              *string `json:"id,omitempty"`
+	LlmConnectionId *string `json:"llmConnectionId,omitempty"`
 
 	// MaxInvocationsPerHour MaxInvocationsPerHr caps spend; 0 means unlimited.
 	MaxInvocationsPerHour *int        `json:"maxInvocationsPerHour,omitempty"`
@@ -870,6 +1127,43 @@ type CreateEvaluationRuleRequest struct {
 	VariableMapping interface{} `json:"variableMapping,omitempty"`
 }
 
+// CreateExperimentRequest CreateExperimentRequest creates an experiment: a set of rows
+// that the customer's own code ran and scored, or that Oodle
+// ran. Create is idempotent by project and name unless
+// `ensureNew` is true, in which case a name in use gets a
+// number added.
+type CreateExperimentRequest struct {
+	// BaseExperimentId BaseExperimentID is the experiment that comparisons use.
+	// When absent, the newest earlier experiment of the project
+	// on the same git branch, else the newest earlier one.
+	BaseExperimentId *string `json:"baseExperimentId,omitempty"`
+
+	// DatasetId DatasetID links the experiment to a dataset. Optional.
+	DatasetId *string `json:"datasetId,omitempty"`
+
+	// DatasetVersion DatasetVersion is the RFC3339 time of the dataset version
+	// the experiment read. Defaults to the latest version.
+	DatasetVersion *string     `json:"datasetVersion,omitempty"`
+	Description    *string     `json:"description,omitempty"`
+	EnsureNew      *bool       `json:"ensureNew,omitempty"`
+	Metadata       interface{} `json:"metadata,omitempty"`
+
+	// Name Name defaults to "experiment" with ensureNew set.
+	Name *string `json:"name,omitempty"`
+
+	// Parameters Parameters are the settings of the run, for example the
+	// model and the prompt version.
+	Parameters interface{} `json:"parameters,omitempty"`
+
+	// ProjectId ProjectID is "" or absent for the default project.
+	ProjectId *string `json:"projectId,omitempty"`
+
+	// RepoInfo RepoInfo is the git state of the run: commit, branch,
+	// tag, dirty, author_name, commit_message, commit_time.
+	RepoInfo interface{} `json:"repoInfo,omitempty"`
+	Tags     *[]string   `json:"tags,omitempty"`
+}
+
 // CreateFolderRequest CreateFolderRequest represents a request to create a folder
 type CreateFolderRequest struct {
 	ParentUid *string `json:"parentUid,omitempty"`
@@ -885,8 +1179,8 @@ type CreateIntegrationRequest struct {
 	TypeSpecificData *CreateIntegrationRequest_TypeSpecificData `json:"typeSpecificData,omitempty"`
 }
 
-// CreateIntegrationRequestTypeSpecificData4 Type-specific config for integration variants not yet typed in this spec (Grafana, GCP, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
-type CreateIntegrationRequestTypeSpecificData4 map[string]interface{}
+// CreateIntegrationRequestTypeSpecificData10 Type-specific config for integration variants not yet typed in this spec (Grafana, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
+type CreateIntegrationRequestTypeSpecificData10 map[string]interface{}
 
 // CreateIntegrationRequest_TypeSpecificData defines model for CreateIntegrationRequest.TypeSpecificData.
 type CreateIntegrationRequest_TypeSpecificData struct {
@@ -967,6 +1261,17 @@ type CreateLLMConnectionRequest struct {
 	Provider            string `json:"provider"`
 }
 
+// CreateProjectRequest CreateProjectRequest creates a project. A project keeps
+// datasets, experiments, evaluators, prompts and traces apart
+// from those of other projects. Create is idempotent by name:
+// posting a name in use returns that project. The name
+// "default" is the built-in default project and cannot be
+// created.
+type CreateProjectRequest struct {
+	Description *string `json:"description,omitempty"`
+	Name        string  `json:"name"`
+}
+
 // CreatePromptRequest CreatePromptRequest creates a new prompt version. Versions
 // are assigned automatically; posting an existing name adds a
 // version rather than replacing one.
@@ -984,6 +1289,33 @@ type CreatePromptRequest struct {
 	Prompt interface{} `json:"prompt"`
 	Tags   *[]string   `json:"tags,omitempty"`
 	Type   *string     `json:"type,omitempty"`
+}
+
+// CreateRecordingRuleRequest CreateRecordingRuleRequest is the body of a create request.
+type CreateRecordingRuleRequest struct {
+	// DryRun DryRun checks the rule and stores nothing. A valid rule gives an
+	// empty response, and a rule that is not valid gives an error.
+	DryRun *bool `json:"dry_run,omitempty"`
+
+	// RecordingRule RecordingRule evaluates a PromQL expression on an interval and stores
+	// the result as a new metric.
+	RecordingRule RecordingRule `json:"recording_rule"`
+}
+
+// CreateSLORequest CreateSLORequest is the body of a create request.
+type CreateSLORequest struct {
+	// DryRun DryRun checks the SLO and stores nothing. A valid SLO gives an empty
+	// response, and an SLO that is not valid gives an error.
+	DryRun *bool `json:"dry_run,omitempty"`
+
+	// RequestId RequestID is an optional UUID that the client makes for one new SLO. A
+	// create that comes again with it changes that SLO and makes no second
+	// one, so a client can safely send a request again.
+	RequestId *string `json:"request_id,omitempty"`
+
+	// Slo SLO is a service level objective: the share of good events in a rolling
+	// window, and the target for that share.
+	Slo SLO `json:"slo"`
 }
 
 // CreateScoreRequest CreateScoreRequest attaches a score to a trace or a single
@@ -1039,6 +1371,13 @@ type CreateWebhookRequest struct {
 	// `output`, `result.answer` or `choices[0].message.content`.
 	// Empty stores the whole body.
 	OutputPath *string `json:"outputPath,omitempty"`
+
+	// OutputRegex OutputRegex is applied to the output that OutputPath
+	// picked. The output becomes the first capture group, or
+	// the whole match when the regex has no group. `.` matches a
+	// newline. A reply that does not match fails the item.
+	// Empty keeps the output whole.
+	OutputRegex *string `json:"outputRegex,omitempty"`
 
 	// RequestTemplate RequestTemplate is the JSON body sent per item, with
 	// {{path}} placeholders read from the item (input,
@@ -1116,18 +1455,59 @@ type DatasetItem struct {
 	Version             int         `json:"version"`
 }
 
+// DatasetRun defines model for DatasetRun.
+type DatasetRun struct {
+	// BaseExperimentId BaseExperimentID names the run that comparisons use when
+	// the caller names none.
+	BaseExperimentId *string     `json:"baseExperimentId,omitempty"`
+	CreatedAt        string      `json:"createdAt"`
+	CreatedBy        *string     `json:"createdBy,omitempty"`
+	DatasetId        string      `json:"datasetId"`
+	DatasetVersion   *time.Time  `json:"datasetVersion,omitempty"`
+	Description      string      `json:"description"`
+	Id               string      `json:"id"`
+	Metadata         interface{} `json:"metadata"`
+	Name             string      `json:"name"`
+	Parameters       interface{} `json:"parameters,omitempty"`
+
+	// ProjectId ProjectID is "" for the default project.
+	ProjectId string      `json:"projectId"`
+	RepoInfo  interface{} `json:"repoInfo,omitempty"`
+
+	// Source Source says who made the run: "oodle" for a run that
+	// Oodle executed, "api" or "braintrust" for a run whose rows
+	// the customer's own code uploaded.
+	Source    string    `json:"source"`
+	Tags      *[]string `json:"tags,omitempty"`
+	UpdatedAt string    `json:"updatedAt"`
+}
+
 // DatasetRunItem defines model for DatasetRunItem.
 type DatasetRunItem struct {
-	CreatedAt     string  `json:"createdAt"`
-	DatasetItemId string  `json:"datasetItemId"`
-	DatasetRunId  string  `json:"datasetRunId"`
-	ErrorMessage  *string `json:"errorMessage,omitempty"`
-	Id            string  `json:"id"`
-	ObservationId *string `json:"observationId,omitempty"`
-	Output        *string `json:"output,omitempty"`
-	Status        *string `json:"status,omitempty"`
-	TraceId       string  `json:"traceId"`
-	UpdatedAt     string  `json:"updatedAt"`
+	CreatedAt     string      `json:"createdAt"`
+	DatasetItemId string      `json:"datasetItemId"`
+	DatasetRunId  string      `json:"datasetRunId"`
+	ErrorMessage  *string     `json:"errorMessage,omitempty"`
+	Expected      interface{} `json:"expected,omitempty"`
+
+	// ExternalId ExternalID is the caller's id for the row. A write that
+	// repeats it updates the row instead of adding a second one.
+	ExternalId *string `json:"externalId,omitempty"`
+	Id         string  `json:"id"`
+
+	// Input The fields below are set on rows that the customer's code
+	// uploaded. A row that Oodle executed reads its input and
+	// expected output from the dataset item instead.
+	Input         interface{} `json:"input,omitempty"`
+	Metadata      interface{} `json:"metadata,omitempty"`
+	Metrics       interface{} `json:"metrics,omitempty"`
+	ObservationId *string     `json:"observationId,omitempty"`
+	Output        *string     `json:"output,omitempty"`
+	SpanId        *string     `json:"spanId,omitempty"`
+	Status        *string     `json:"status,omitempty"`
+	Tags          *[]string   `json:"tags,omitempty"`
+	TraceId       string      `json:"traceId"`
+	UpdatedAt     string      `json:"updatedAt"`
 }
 
 // DatasetRunItemResponse DatasetRunItemResponse is one dataset row's result inside a
@@ -1138,33 +1518,60 @@ type DatasetRunItemResponse struct {
 	DatasetItemId  string      `json:"datasetItemId"`
 	DatasetRunId   string      `json:"datasetRunId"`
 	ErrorMessage   *string     `json:"errorMessage,omitempty"`
+	Expected       interface{} `json:"expected,omitempty"`
 	ExpectedOutput interface{} `json:"expectedOutput,omitempty"`
-	Id             string      `json:"id"`
-	Input          interface{} `json:"input,omitempty"`
-	Metadata       interface{} `json:"metadata,omitempty"`
-	ObservationId  *string     `json:"observationId,omitempty"`
-	Output         *string     `json:"output,omitempty"`
-	Scores         *[]Score    `json:"scores"`
-	Status         *string     `json:"status,omitempty"`
-	TraceId        string      `json:"traceId"`
-	UpdatedAt      string      `json:"updatedAt"`
+
+	// ExternalId ExternalID is the caller's id for the row. A write that
+	// repeats it updates the row instead of adding a second one.
+	ExternalId    *string     `json:"externalId,omitempty"`
+	Id            string      `json:"id"`
+	Input         interface{} `json:"input,omitempty"`
+	Metadata      interface{} `json:"metadata,omitempty"`
+	Metrics       interface{} `json:"metrics,omitempty"`
+	ObservationId *string     `json:"observationId,omitempty"`
+	Output        *string     `json:"output,omitempty"`
+	Scores        *[]Score    `json:"scores"`
+	SpanId        *string     `json:"spanId,omitempty"`
+	Status        *string     `json:"status,omitempty"`
+	Tags          *[]string   `json:"tags,omitempty"`
+	TraceId       string      `json:"traceId"`
+	UpdatedAt     string      `json:"updatedAt"`
 }
 
 // DatasetRunResponse DatasetRunResponse is one experiment run over a dataset,
 // enriched with the status of the job that produced it and
 // the scores its items were given, one entry per score name.
 type DatasetRunResponse struct {
-	CreatedAt       string               `json:"createdAt"`
-	DatasetId       string               `json:"datasetId"`
-	DatasetVersion  *time.Time           `json:"datasetVersion,omitempty"`
-	Description     string               `json:"description"`
-	Id              string               `json:"id"`
-	LatestJobConfig interface{}          `json:"latestJobConfig,omitempty"`
-	LatestJobStatus *string              `json:"latestJobStatus,omitempty"`
-	Metadata        interface{}          `json:"metadata"`
-	Name            string               `json:"name"`
-	Scores          *[]RunScoreAggregate `json:"scores"`
-	UpdatedAt       string               `json:"updatedAt"`
+	// BaseExperimentId BaseExperimentID names the run that comparisons use when
+	// the caller names none.
+	BaseExperimentId *string     `json:"baseExperimentId,omitempty"`
+	CreatedAt        string      `json:"createdAt"`
+	CreatedBy        *string     `json:"createdBy,omitempty"`
+	DatasetId        string      `json:"datasetId"`
+	DatasetVersion   *time.Time  `json:"datasetVersion,omitempty"`
+	Description      string      `json:"description"`
+	Id               string      `json:"id"`
+	LatestJobConfig  interface{} `json:"latestJobConfig,omitempty"`
+	LatestJobStatus  *string     `json:"latestJobStatus,omitempty"`
+	Metadata         interface{} `json:"metadata"`
+
+	// Metrics Metrics is the average of each row metric (duration, tokens,
+	// cost) over the rows of the run, as its summary reads them.
+	Metrics    *[]RunMetricAggregate `json:"metrics"`
+	Name       string                `json:"name"`
+	Parameters interface{}           `json:"parameters,omitempty"`
+
+	// ProjectId ProjectID is "" for the default project.
+	ProjectId string               `json:"projectId"`
+	RepoInfo  interface{}          `json:"repoInfo,omitempty"`
+	Scores    *[]RunScoreAggregate `json:"scores"`
+
+	// Source Source says who made the run: "oodle" for a run that
+	// Oodle executed, "api" or "braintrust" for a run whose rows
+	// the customer's own code uploaded.
+	Source    string    `json:"source"`
+	Tags      *[]string `json:"tags,omitempty"`
+	UpdatedAt string    `json:"updatedAt"`
 }
 
 // DatasetScheduleResponse DatasetScheduleResponse is one dataset's schedule.
@@ -1181,8 +1588,8 @@ type DatasetScheduleResponse struct {
 	Enabled     bool      `json:"enabled"`
 
 	// ExperimentConfig ExperimentConfig is the `llm-experiment` job config this
-	// schedule launches, minus `runName` (assigned per run).
-	// The keys are the ones `experiment_runner.py` reads.
+	// schedule launches, minus `runName` (assigned per run): the
+	// same keys an experiment run takes.
 	ExperimentConfig interface{} `json:"experimentConfig,omitempty"`
 	Id               string      `json:"id"`
 	IntervalUnit     *string     `json:"intervalUnit,omitempty"`
@@ -1237,15 +1644,81 @@ type DeleteUserRequest struct {
 	UserId string `json:"user_id"`
 }
 
+// DeletedSLO DeletedSLO is an SLO that can come back for 30 days.
+type DeletedSLO struct {
+	// DeletedAt DeletedAt is when it was deleted.
+	DeletedAt time.Time `json:"deleted_at"`
+
+	// DeletedBy DeletedBy is the user who deleted it.
+	DeletedBy *string `json:"deleted_by,omitempty"`
+
+	// Slo SLO is a service level objective: the share of good events in a rolling
+	// window, and the target for that share.
+	Slo SLO `json:"slo"`
+}
+
+// DeletedSLOListResponse DeletedSLOListResponse holds the deleted SLOs of an instance.
+type DeletedSLOListResponse struct {
+	Slos *[]DeletedSLO `json:"slos"`
+}
+
 // DropRule DropRule is the API model for a metric drop rule.
 type DropRule struct {
-	Filters *[]MetricLabelMatcher `json:"filters"`
-	Id      string                `json:"id"`
+	Enabled bool `json:"enabled"`
+
+	// ExpiresAtEpochMs ExpiresAtEpochMs is when the rule stops dropping, or 0 for never.
+	ExpiresAtEpochMs *int                  `json:"expires_at_epoch_ms,omitempty"`
+	Filters          *[]MetricLabelMatcher `json:"filters"`
+	Id               string                `json:"id"`
 
 	// MetricName Matcher specifies a rule, which can match or set of labels or not.
 	MetricName MetricLabelMatcher `json:"metric_name"`
 	RuleName   string             `json:"rule_name"`
 	Type       string             `json:"type"`
+}
+
+// ElasticCloudIntegration ElasticCloudIntegration is the API-facing config for one Elastic Cloud
+// deployment. It logs in with Username and Password, or with APIKey. Password
+// and APIKey are write-only: they are accepted on create and update but never
+// returned in plaintext.
+type ElasticCloudIntegration struct {
+	// AccountName AccountName identifies the deployment. Each series gets it as the
+	// deployment_name label. Required.
+	AccountName *string `json:"accountName,omitempty"`
+
+	// ApiKey APIKey is an encoded Elasticsearch API key (base64 of "id:api_key"),
+	// with the same privileges. Give it in place of Username and Password.
+	// An Elastic Cloud console API key does not work: it is for the
+	// deployment management API, not for the Elasticsearch APIs.
+	ApiKey *string `json:"apiKey,omitempty"`
+
+	// DeploymentUrl DeploymentURL is the HTTPS Elasticsearch endpoint of the deployment.
+	DeploymentUrl               *string `json:"deploymentUrl,omitempty"`
+	DetailedIndexStats          *bool   `json:"detailedIndexStats,omitempty"`
+	IndexStats                  *bool   `json:"indexStats,omitempty"`
+	Password                    *string `json:"password,omitempty"`
+	PendingTaskStats            *bool   `json:"pendingTaskStats,omitempty"`
+	PrimaryShardGracefulTimeout *bool   `json:"primaryShardGracefulTimeout,omitempty"`
+	PrimaryShardStats           *bool   `json:"primaryShardStats,omitempty"`
+	ShardAllocationStats        *bool   `json:"shardAllocationStats,omitempty"`
+	SlmStats                    *bool   `json:"slmStats,omitempty"`
+
+	// Tags Tags are "key:value" labels to add to each series.
+	Tags *[]string `json:"tags,omitempty"`
+
+	// Username Username and Password are the credentials of a read-only Elasticsearch
+	// user with the `monitor` cluster privilege (and `read_slm` for the
+	// snapshot lifecycle stats).
+	Username *string `json:"username,omitempty"`
+}
+
+// ElasticCloudIntegrationWrapper defines model for ElasticCloudIntegrationWrapper.
+type ElasticCloudIntegrationWrapper struct {
+	// ElasticCloudIntegration ElasticCloudIntegration is the API-facing config for one Elastic Cloud
+	// deployment. It logs in with Username and Password, or with APIKey. Password
+	// and APIKey are write-only: they are accepted on create and update but never
+	// returned in plaintext.
+	ElasticCloudIntegration *ElasticCloudIntegration `json:"elasticCloudIntegration,omitempty"`
 }
 
 // EmailConfig EmailConfig configures notifications via mail.
@@ -1410,7 +1883,8 @@ type EvaluationRuleResponse struct {
 	Enabled          bool      `json:"enabled"`
 	EvaluatorId      string    `json:"evaluatorId"`
 
-	// EvaluatorType EvaluatorType is "llm", "code" or "output_comparer", and
+	// EvaluatorType EvaluatorType is "llm", "code", "output_comparer" or
+	// "webhook", and
 	// is empty when the referenced template no longer exists.
 	EvaluatorType *string     `json:"evaluatorType,omitempty"`
 	Filters       interface{} `json:"filters"`
@@ -1453,6 +1927,149 @@ type EvaluationRuleResponse struct {
 	VariableMapping interface{} `json:"variableMapping"`
 }
 
+// ExperimentComparisonResponse ExperimentComparisonResponse is one page of rows matched
+// across experiments by input.
+type ExperimentComparisonResponse struct {
+	Data        *[]ComparedRow `json:"data"`
+	Experiments *[]DatasetRun  `json:"experiments"`
+
+	// Meta ListMeta is the pagination envelope every llmops list
+	// endpoint returns alongside `data`.
+	Meta      ListMeta             `json:"meta"`
+	Summaries *[]ExperimentSummary `json:"summaries"`
+}
+
+// ExperimentFeedback ExperimentFeedback adds scores, an expected value, tags or a
+// comment to a row after it was written.
+type ExperimentFeedback struct {
+	Comment  *string     `json:"comment,omitempty"`
+	Expected interface{} `json:"expected,omitempty"`
+
+	// Id ID is the row id that the insert returned, or the
+	// caller's id for the row.
+	Id       string               `json:"id"`
+	Metadata interface{}          `json:"metadata,omitempty"`
+	Scores   *map[string]*float32 `json:"scores,omitempty"`
+
+	// Source Source is "API" (default), "ANNOTATION" or "EXTERNAL".
+	Source *string   `json:"source,omitempty"`
+	Tags   *[]string `json:"tags,omitempty"`
+}
+
+// ExperimentFeedbackRequest ExperimentFeedbackRequest adds feedback to rows.
+type ExperimentFeedbackRequest struct {
+	Feedback *[]ExperimentFeedback `json:"feedback"`
+}
+
+// ExperimentFeedbackResponse ExperimentFeedbackResponse gives the row id of each feedback
+// entry in the order of the request. An entry whose row was not
+// found has an empty id, and its id is also in `missing`.
+type ExperimentFeedbackResponse struct {
+	Missing *[]string `json:"missing,omitempty"`
+	RowIds  *[]string `json:"rowIds"`
+}
+
+// ExperimentRow ExperimentRow is one row of an experiment: one input that
+// the code under test ran, what it returned, and how it scored.
+type ExperimentRow struct {
+	// DatasetItemId DatasetItemID links the row to a dataset item. Optional.
+	DatasetItemId *string `json:"datasetItemId,omitempty"`
+
+	// Error Error marks the row as failed. A string or any JSON.
+	Error    interface{} `json:"error,omitempty"`
+	Expected interface{} `json:"expected,omitempty"`
+
+	// Id ID is the caller's id for the row. A write that repeats it
+	// updates the row, so a retried upload adds no duplicate.
+	// Oodle makes one when it is absent.
+	Id       *string     `json:"id,omitempty"`
+	Input    interface{} `json:"input,omitempty"`
+	Metadata interface{} `json:"metadata,omitempty"`
+
+	// Metrics Metrics holds numbers such as start, end (Unix seconds),
+	// prompt_tokens, completion_tokens, tokens and
+	// estimated_cost.
+	Metrics interface{} `json:"metrics,omitempty"`
+	Output  interface{} `json:"output,omitempty"`
+
+	// Scores Scores are numbers from 0 to 1 by name. A null score is
+	// ignored.
+	Scores *map[string]*float32 `json:"scores,omitempty"`
+	SpanId *string              `json:"spanId,omitempty"`
+	Tags   *[]string            `json:"tags,omitempty"`
+
+	// TraceId TraceID links the row to its GenAI trace (32 hex). When
+	// absent, the row gets a trace id of its own.
+	TraceId *string `json:"traceId,omitempty"`
+}
+
+// ExperimentRowView ExperimentRowView is a stored row with its scores.
+type ExperimentRowView struct {
+	// Comparison RowComparison is how one row of an experiment compares with
+	// the base experiment.
+	Comparison    *RowComparison `json:"comparison,omitempty"`
+	CreatedAt     string         `json:"createdAt"`
+	DatasetItemId string         `json:"datasetItemId"`
+	DatasetRunId  string         `json:"datasetRunId"`
+	ErrorMessage  *string        `json:"errorMessage,omitempty"`
+	Expected      interface{}    `json:"expected,omitempty"`
+
+	// ExternalId ExternalID is the caller's id for the row. A write that
+	// repeats it updates the row instead of adding a second one.
+	ExternalId *string `json:"externalId,omitempty"`
+	Id         string  `json:"id"`
+
+	// Input The fields below are set on rows that the customer's code
+	// uploaded. A row that Oodle executed reads its input and
+	// expected output from the dataset item instead.
+	Input         interface{} `json:"input,omitempty"`
+	Metadata      interface{} `json:"metadata,omitempty"`
+	Metrics       interface{} `json:"metrics,omitempty"`
+	ObservationId *string     `json:"observationId,omitempty"`
+	Output        *string     `json:"output,omitempty"`
+
+	// Scores Scores holds one score of each name: the row's own, else
+	// the average of the scores that spans under it wrote.
+	Scores    *[]Score  `json:"scores"`
+	SpanId    *string   `json:"spanId,omitempty"`
+	Status    *string   `json:"status,omitempty"`
+	Tags      *[]string `json:"tags,omitempty"`
+	TraceId   string    `json:"traceId"`
+	UpdatedAt string    `json:"updatedAt"`
+}
+
+// ExperimentRowsResponse ExperimentRowsResponse is one page of experiment rows with
+// their scores. Pass `cursor` back to read the next page.
+type ExperimentRowsResponse struct {
+	Cursor *string              `json:"cursor,omitempty"`
+	Data   *[]ExperimentRowView `json:"data"`
+
+	// MovedTotal MovedTotal is set when the request names `moved`. It is
+	// the number of row keys that moved that way, which is the
+	// "better" or "worse" count of the summary. Rows that share
+	// an input are one key, so the rows can be more.
+	MovedTotal *int `json:"movedTotal,omitempty"`
+}
+
+// ExperimentSummary ExperimentSummary is the summary of one experiment, compared
+// with a base experiment when one is given.
+type ExperimentSummary struct {
+	BaseElapsed        *float32    `json:"baseElapsed,omitempty"`
+	Comparison         *DatasetRun `json:"comparison,omitempty"`
+	ComparisonRowCount *int        `json:"comparisonRowCount,omitempty"`
+
+	// Elapsed Elapsed is the wall time of the experiment in seconds: from
+	// the first start to the last end of its rows. Rows run in
+	// parallel, so a sum of their durations would overstate it.
+	// Absent when no row has both times.
+	Elapsed     *float32         `json:"elapsed,omitempty"`
+	Experiment  DatasetRun       `json:"experiment"`
+	MatchedRows *int             `json:"matchedRows,omitempty"`
+	Metrics     *[]MetricSummary `json:"metrics"`
+	RowCount    int              `json:"rowCount"`
+	Scores      *[]ScoreSummary  `json:"scores"`
+}
+
 // Folder Folder represents a Grafana folder
 type Folder struct {
 	Created   *string `json:"created,omitempty"`
@@ -1463,6 +2080,70 @@ type Folder struct {
 	Updated   *string `json:"updated,omitempty"`
 	Url       *string `json:"url,omitempty"`
 	Version   *int    `json:"version,omitempty"`
+}
+
+// GCPIntegration GCPIntegration is the API-facing config of a GCP metric-pull integration.
+// An integration that Oodle creates now holds one project.
+type GCPIntegration struct {
+	// Projects Projects are the GCP projects of the integration.
+	Projects *[]GCPProject `json:"projects,omitempty"`
+}
+
+// GCPMetricNameFilter GCPMetricNameFilter limits the metrics that Oodle pulls from one Cloud
+// Monitoring service. Exactly one of IncludeOnly and ExcludeOnly has patterns.
+// A pattern matches the full Oodle metric name (for example
+// gcp_gce_instance_cpu_utilization), case is ignored, `*` matches zero or more
+// characters and `?` matches one character. For a distribution metric, the
+// pattern matches the name without the _bucket, _sum, _count, _avg, _p95 and
+// _p99 suffixes: Oodle pulls a distribution whole or not at all.
+type GCPMetricNameFilter struct {
+	// ExcludeOnly ExcludeOnly drops the metrics whose Oodle metric name matches a
+	// pattern.
+	ExcludeOnly *[]string `json:"excludeOnly,omitempty"`
+
+	// IncludeOnly IncludeOnly keeps only the metrics whose Oodle metric name matches a
+	// pattern.
+	IncludeOnly *[]string `json:"includeOnly,omitempty"`
+
+	// Service Service is a Cloud Monitoring service, for example
+	// compute.googleapis.com.
+	Service string `json:"service"`
+}
+
+// GCPProject GCPProject is one GCP project that Oodle pulls Cloud Monitoring metrics
+// from.
+type GCPProject struct {
+	// CreatedAt CreatedAt is when the project was added.
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+	// CustomerServiceAccount CustomerServiceAccount is the address of the service account in the
+	// project that Oodle impersonates to read Cloud Monitoring.
+	CustomerServiceAccount *string `json:"customerServiceAccount,omitempty"`
+
+	// MetricNameFilters MetricNameFilters limits the metrics pulled from each service, with at
+	// most one filter for each service. When services is not empty, each
+	// filter must name one of them. An update without this field keeps the
+	// stored filters, and an empty list removes them.
+	MetricNameFilters *[]GCPMetricNameFilter `json:"metricNameFilters,omitempty"`
+
+	// OodlePrincipal OodlePrincipal is the Oodle service account that the customer service
+	// account grants the Service Account Token Creator role to. Oodle sets it.
+	OodlePrincipal *string `json:"oodlePrincipal,omitempty"`
+
+	// Project Project is the ID of the GCP project, not its number or display name.
+	Project *string `json:"project,omitempty"`
+
+	// Services Services limits collection to these Cloud Monitoring services, given
+	// as the start of their metric types (compute.googleapis.com,
+	// kubernetes.io). An empty list collects from every service. An update
+	// without this field keeps the stored services.
+	Services *[]string `json:"services,omitempty"`
+
+	// Status Status is the collection status of the project, set by Oodle.
+	Status *string `json:"status,omitempty"`
+
+	// UpdatedAt UpdatedAt is when the status of the project last changed.
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
 }
 
 // GetDashboardResponse defines model for GetDashboardResponse.
@@ -1490,12 +2171,38 @@ type GoogleChatConfig struct {
 	CardSubtitle *string `json:"card_subtitle,omitempty"`
 	CardTitle    *string `json:"card_title,omitempty"`
 
-	// HttpConfig HTTPClientConfig configures an HTTP client.
-	HttpConfig   *HTTPClientConfig `json:"http_config,omitempty"`
-	Message      *string           `json:"message,omitempty"`
-	SendResolved bool              `json:"send_resolved"`
-	Threading    *bool             `json:"threading,omitempty"`
-	Url          *string           `json:"url,omitempty"`
+	// HttpConfig HTTPConfig configures the HTTP client of a notifier.
+	HttpConfig   *HTTPConfig `json:"http_config,omitempty"`
+	Message      *string     `json:"message,omitempty"`
+	SendResolved bool        `json:"send_resolved"`
+	Threading    *bool       `json:"threading,omitempty"`
+	Url          *string     `json:"url,omitempty"`
+}
+
+// GrafanaDatasourceIntegration GrafanaDatasourceIntegration is one datasource in the Grafana of the
+// instance. Oodle creates, updates and deletes the datasource together with
+// the integration.
+type GrafanaDatasourceIntegration struct {
+	// CloudWatch CloudWatchDatasource is a Grafana CloudWatch datasource that queries one AWS
+	// account through an IAM role in that account.
+	CloudWatch *CloudWatchDatasource `json:"cloudWatch,omitempty"`
+
+	// Kind Kind is the datasource kind. CLOUDWATCH is the only kind.
+	Kind string `json:"kind"`
+
+	// Name Name is the datasource name in Grafana. It is read-only.
+	Name *string `json:"name,omitempty"`
+
+	// Uid UID is the datasource UID in Grafana. It is read-only.
+	Uid *string `json:"uid,omitempty"`
+}
+
+// GrafanaDatasourceIntegrationWrapper defines model for GrafanaDatasourceIntegrationWrapper.
+type GrafanaDatasourceIntegrationWrapper struct {
+	// GrafanaDatasourceIntegration GrafanaDatasourceIntegration is one datasource in the Grafana of the
+	// instance. Oodle creates, updates and deletes the datasource together with
+	// the integration.
+	GrafanaDatasourceIntegration *GrafanaDatasourceIntegration `json:"grafanaDatasourceIntegration,omitempty"`
 }
 
 // Grouping Grouping is a model for grouping alerts.
@@ -1505,58 +2212,43 @@ type Grouping struct {
 	Disabled  *bool     `json:"disabled,omitempty"`
 }
 
-// HTTPClientConfig HTTPClientConfig configures an HTTP client.
-type HTTPClientConfig struct {
-	// Authorization Authorization contains HTTP authorization credentials.
-	Authorization *Authorization `json:"authorization,omitempty"`
-
-	// BasicAuth BasicAuth contains basic HTTP authentication credentials.
-	BasicAuth *BasicAuth `json:"basic_auth,omitempty"`
-
-	// BearerToken The bearer token for the targets. Deprecated in favour of
-	// Authorization.Credentials.
-	BearerToken *string `json:"bearer_token,omitempty"`
-
-	// BearerTokenFile The bearer token file for the targets. Deprecated in favour of
-	// Authorization.CredentialsFile.
-	BearerTokenFile *string `json:"bearer_token_file,omitempty"`
-
-	// EnableHttp2 EnableHTTP2 specifies whether the client should configure HTTP2.
-	// The omitempty flag is not set, because it would be hidden from the
-	// marshalled configuration when set to false.
-	EnableHttp2 bool `json:"enable_http2"`
-
-	// FollowRedirects FollowRedirects specifies whether the client should follow HTTP 3xx redirects.
-	// The omitempty flag is not set, because it would be hidden from the
-	// marshalled configuration when set to false.
-	FollowRedirects bool `json:"follow_redirects"`
-
-	// HttpHeaders Headers represents the configuration for HTTP headers.
-	HttpHeaders *Headers `json:"http_headers,omitempty"`
-
-	// NoProxy NoProxy contains addresses that should not use a proxy.
-	NoProxy *string `json:"no_proxy,omitempty"`
-
-	// Oauth2 OAuth2 is the oauth2 client configuration.
-	Oauth2 *OAuth2 `json:"oauth2,omitempty"`
-
-	// ProxyConnectHeader ProxyConnectHeader optionally specifies headers to send to
-	// proxies during CONNECT requests. Assume that at least _some_ of
-	// these headers are going to contain secrets and use Secret as the
-	// value type instead of string.
-	ProxyConnectHeader *map[string]*[]string `json:"proxy_connect_header,omitempty"`
-
-	// ProxyFromEnvironment ProxyFromEnvironment makes use of net/http ProxyFromEnvironment function
-	// to determine proxies.
-	ProxyFromEnvironment *bool `json:"proxy_from_environment,omitempty"`
-
-	// TlsConfig TLSConfig configures the options for TLS connections.
-	TlsConfig *TLSConfig `json:"tls_config,omitempty"`
+// HTTPAuthorization HTTPAuthorization is the Authorization header of a notifier request.
+type HTTPAuthorization struct {
+	Credentials *string `json:"credentials,omitempty"`
+	Type        *string `json:"type,omitempty"`
 }
 
-// Headers Headers represents the configuration for HTTP headers.
-type Headers struct {
-	Headers *map[string]string `json:"Headers"`
+// HTTPBasicAuth HTTPBasicAuth is the HTTP basic authentication of a notifier.
+type HTTPBasicAuth struct {
+	Password *string `json:"password,omitempty"`
+	Username string  `json:"username"`
+}
+
+// HTTPConfig HTTPConfig configures the HTTP client of a notifier.
+type HTTPConfig struct {
+	// Authorization HTTPAuthorization is the Authorization header of a notifier request.
+	Authorization *HTTPAuthorization `json:"authorization,omitempty"`
+
+	// BasicAuth HTTPBasicAuth is the HTTP basic authentication of a notifier.
+	BasicAuth       *HTTPBasicAuth `json:"basic_auth,omitempty"`
+	EnableHttp2     bool           `json:"enable_http2"`
+	FollowRedirects bool           `json:"follow_redirects"`
+
+	// TlsConfig HTTPTLSConfig is the TLS config of a notifier. The certificates are given
+	// inline.
+	TlsConfig *HTTPTLSConfig `json:"tls_config,omitempty"`
+}
+
+// HTTPTLSConfig HTTPTLSConfig is the TLS config of a notifier. The certificates are given
+// inline.
+type HTTPTLSConfig struct {
+	Ca                 *string `json:"ca,omitempty"`
+	Cert               *string `json:"cert,omitempty"`
+	InsecureSkipVerify bool    `json:"insecure_skip_verify"`
+	Key                *string `json:"key,omitempty"`
+	MaxVersion         *int    `json:"max_version,omitempty"`
+	MinVersion         *int    `json:"min_version,omitempty"`
+	ServerName         *string `json:"server_name,omitempty"`
 }
 
 // IndexPatternEntry IndexPatternEntry is the public response shape
@@ -1574,6 +2266,29 @@ type IndexPatternField struct {
 	Type string `json:"type"`
 }
 
+// InngestIntegration InngestIntegration is the API-facing config for an Inngest integration. One
+// record is one Inngest environment and its export key. ApiKey is write-only:
+// it is accepted on create and update but never returned in plaintext. A mask is
+// returned instead.
+type InngestIntegration struct {
+	// AccountName AccountName is the label for this environment in the UI list. Required.
+	AccountName *string `json:"accountName,omitempty"`
+	ApiKey      *string `json:"apiKey,omitempty"`
+
+	// Environment Environment is the environment slug that ends the export path, for
+	// example "production".
+	Environment *string `json:"environment,omitempty"`
+}
+
+// InngestIntegrationWrapper defines model for InngestIntegrationWrapper.
+type InngestIntegrationWrapper struct {
+	// InngestIntegration InngestIntegration is the API-facing config for an Inngest integration. One
+	// record is one Inngest environment and its export key. ApiKey is write-only:
+	// it is accepted on create and update but never returned in plaintext. A mask is
+	// returned instead.
+	InngestIntegration *InngestIntegration `json:"inngestIntegration,omitempty"`
+}
+
 // InputScore InputScore is one score in the sandbox's shape: a score of
 // another evaluator that a test run hands to the code, or a score
 // the code returned.
@@ -1586,6 +2301,17 @@ type InputScore struct {
 	// Value Value is a number, true or false, a string for a
 	// categorical score, or null.
 	Value interface{} `json:"value"`
+}
+
+// InsertExperimentRowsRequest InsertExperimentRowsRequest writes rows into an experiment.
+type InsertExperimentRowsRequest struct {
+	Rows *[]ExperimentRow `json:"rows"`
+}
+
+// InsertExperimentRowsResponse InsertExperimentRowsResponse gives the stored row ids in the
+// order of the request.
+type InsertExperimentRowsResponse struct {
+	RowIds *[]string `json:"rowIds"`
 }
 
 // Instance defines model for Instance.
@@ -1617,8 +2343,8 @@ type Integration struct {
 	UpdatedAt                    *time.Time                    `json:"updatedAt,omitempty"`
 }
 
-// IntegrationTypeSpecificData4 Type-specific config for integration variants not yet typed in this spec (Grafana, GCP, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
-type IntegrationTypeSpecificData4 map[string]interface{}
+// IntegrationTypeSpecificData10 Type-specific config for integration variants not yet typed in this spec (Grafana, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
+type IntegrationTypeSpecificData10 map[string]interface{}
 
 // Integration_TypeSpecificData defines model for Integration.TypeSpecificData.
 type Integration_TypeSpecificData struct {
@@ -1717,6 +2443,12 @@ type ListBackfillsResponse struct {
 	Active        int            `json:"active"`
 	Data          *[]BackfillRun `json:"data"`
 	MaxConcurrent int            `json:"maxConcurrent"`
+
+	// StatusCounts StatusCounts is how many runs are in each status, over the
+	// requested time range and with no limit. It ignores the
+	// status filter, so a status facet can say what each choice
+	// would show.
+	StatusCounts *map[string]int `json:"statusCounts"`
 }
 
 // ListCodeLibrariesResponse ListCodeLibrariesResponse lists the shared libraries of an
@@ -1797,6 +2529,16 @@ type ListEvaluatorsResponse struct {
 	Meta ListMeta `json:"meta"`
 }
 
+// ListExperimentsResponse ListExperimentsResponse is one page of experiments, newest
+// first.
+type ListExperimentsResponse struct {
+	Data *[]DatasetRunResponse `json:"data"`
+
+	// Meta ListMeta is the pagination envelope every llmops list
+	// endpoint returns alongside `data`.
+	Meta ListMeta `json:"meta"`
+}
+
 // ListInvitationsResponse ListInvitationsResponse is the response for listing
 // invitations.
 type ListInvitationsResponse struct {
@@ -1825,6 +2567,12 @@ type ListMeta struct {
 	Page       int  `json:"page"`
 	TotalItems int  `json:"totalItems"`
 	TotalPages *int `json:"totalPages,omitempty"`
+}
+
+// ListProjectsResponse ListProjectsResponse lists the projects. The built-in default
+// project is first, with `isDefault` true and an empty id.
+type ListProjectsResponse struct {
+	Data *[]Project `json:"data"`
 }
 
 // ListPromptVersionsResponse ListPromptVersionsResponse is the per-name version list.
@@ -1897,30 +2645,82 @@ type ListWebhooksResponse struct {
 	Data *[]Webhook `json:"data"`
 }
 
-// LogFilter LogFilter is a union type that can be one of: match (simple field matching), all (all filters must match), any (at least one filter must match), or not (negation of a filter). Filters can be nested recursively.
+// LogBlock LogBlock defines a rule to drop logs matching specific filters.
+// When the filter matches, the log is dropped (blocked) and not ingested.
+type LogBlock struct {
+	// Description Description says why the logs are dropped.
+	Description *string `json:"description,omitempty"`
+
+	// Disabled Disabled stops the block without deleting it.
+	Disabled *bool `json:"disabled,omitempty"`
+
+	// ExpiresAtEpochMs ExpiresAtEpochMs is when the block stops dropping logs, in
+	// milliseconds since epoch, or 0 for never.
+	ExpiresAtEpochMs *int `json:"expiresAtEpochMs,omitempty"`
+
+	// Filter LogFilter selects logs. Set exactly one of these: a single condition, all (all filters must match), any (at least one filter must match), or not (the filter must not match). all, any and not contain LogFilter objects, so filters can be nested.
+	//
+	// A single condition has field, operator, value and jsonPath. Responses always give these properties inline, at the top level of the LogFilter: `{"field":"level","operator":"is","value":"error"}`. Requests can give them inline, or in a match object: `{"match":{"field":"level","operator":"is","value":"error"}}`. Both forms are accepted at each level of nesting. A filter that gives both forms is rejected.
+	Filter LogFilter `json:"filter"`
+
+	// Id ID is the unique identifier.
+	Id *openapi_types.UUID `json:"id,omitempty"`
+
+	// KeepPercent KeepPercent is the share of matching logs to keep, from 0 to 100.
+	// The default, 0, drops every matching log.
+	KeepPercent *float32 `json:"keepPercent,omitempty"`
+
+	// Name Name is the name of the log block rule.
+	Name string `json:"name"`
+
+	// UpdatedAtEpochMs UpdatedAtEpochMs is the updated at time in milliseconds since epoch.
+	UpdatedAtEpochMs *int `json:"updatedAtEpochMs,omitempty"`
+}
+
+// LogFilter LogFilter selects logs. Set exactly one of these: a single condition, all (all filters must match), any (at least one filter must match), or not (the filter must not match). all, any and not contain LogFilter objects, so filters can be nested.
+//
+// A single condition has field, operator, value and jsonPath. Responses always give these properties inline, at the top level of the LogFilter: `{"field":"level","operator":"is","value":"error"}`. Requests can give them inline, or in a match object: `{"match":{"field":"level","operator":"is","value":"error"}}`. Both forms are accepted at each level of nesting. A filter that gives both forms is rejected.
 type LogFilter struct {
 	// All All filters must match (AND). Each item is a LogFilter.
 	All *[]map[string]interface{} `json:"all,omitempty"`
 
 	// Any At least one filter must match (OR). Each item is a LogFilter.
-	Any   *[]map[string]interface{} `json:"any,omitempty"`
+	Any *[]map[string]interface{} `json:"any,omitempty"`
+
+	// Field Name of the log field to match.
+	Field *string `json:"field,omitempty"`
+
+	// JsonPath Path to a value in a JSON field. If not set, the match uses the full field value.
+	JsonPath *string `json:"jsonPath,omitempty"`
+
+	// Match Request only: a single condition in a wrapper object. The server reads it the same as the inline field, jsonPath, operator and value properties. Do not set it together with the inline properties. Responses never contain it.
 	Match *struct {
-		Field    string                 `json:"field"`
+		// Field Name of the log field to match.
+		Field string `json:"field"`
+
+		// JsonPath Path to a value in a JSON field. If not set, the match uses the full field value.
 		JsonPath *string                `json:"jsonPath,omitempty"`
 		Operator LogFilterMatchOperator `json:"operator"`
 		Value    *string                `json:"value,omitempty"`
 	} `json:"match,omitempty"`
 
 	// Not Nested LogFilter (recursive). Same structure as the parent LogFilter.
-	Not *map[string]interface{} `json:"not,omitempty"`
+	Not      *map[string]interface{} `json:"not,omitempty"`
+	Operator *LogFilterOperator      `json:"operator,omitempty"`
+	Value    *string                 `json:"value,omitempty"`
 }
 
 // LogFilterMatchOperator defines model for LogFilter.Match.Operator.
 type LogFilterMatchOperator string
 
+// LogFilterOperator defines model for LogFilter.Operator.
+type LogFilterOperator string
+
 // LogMetrics LogMetrics is a definition to convert logs to metrics.
 type LogMetrics struct {
-	// Filter LogFilter is a union type that can be one of: match (simple field matching), all (all filters must match), any (at least one filter must match), or not (negation of a filter). Filters can be nested recursively.
+	// Filter LogFilter selects logs. Set exactly one of these: a single condition, all (all filters must match), any (at least one filter must match), or not (the filter must not match). all, any and not contain LogFilter objects, so filters can be nested.
+	//
+	// A single condition has field, operator, value and jsonPath. Responses always give these properties inline, at the top level of the LogFilter: `{"field":"level","operator":"is","value":"error"}`. Requests can give them inline, or in a match object: `{"match":{"field":"level","operator":"is","value":"error"}}`. Both forms are accepted at each level of nesting. A filter that gives both forms is rejected.
 	Filter *LogFilter `json:"filter,omitempty"`
 
 	// Id ID is the unique identifier.
@@ -1993,12 +2793,12 @@ type LookupFallback struct {
 
 // MSTeamsV2Config defines model for MSTeamsV2Config.
 type MSTeamsV2Config struct {
-	// HttpConfig HTTPClientConfig configures an HTTP client.
-	HttpConfig   *HTTPClientConfig `json:"http_config,omitempty"`
-	SendResolved bool              `json:"send_resolved"`
-	Text         *string           `json:"text,omitempty"`
-	Title        *string           `json:"title,omitempty"`
-	WebhookUrl   *string           `json:"webhook_url,omitempty"`
+	// HttpConfig HTTPConfig configures the HTTP client of a notifier.
+	HttpConfig   *HTTPConfig `json:"http_config,omitempty"`
+	SendResolved bool        `json:"send_resolved"`
+	Text         *string     `json:"text,omitempty"`
+	Title        *string     `json:"title,omitempty"`
+	WebhookUrl   *string     `json:"webhook_url,omitempty"`
 }
 
 // MatchType Type of label matcher. Values:
@@ -2039,6 +2839,25 @@ type MetricLabelMatcher struct {
 	Name  *string `json:"name,omitempty"`
 	Type  *int    `json:"type,omitempty"`
 	Value *string `json:"value,omitempty"`
+}
+
+// MetricSummary MetricSummary is the same as ScoreSummary for a row metric,
+// for example duration, tokens or cost. A lower value is better
+// for every metric.
+type MetricSummary struct {
+	Average     *float32 `json:"average,omitempty"`
+	BaseAverage *float32 `json:"baseAverage,omitempty"`
+
+	// BaseCount BaseCount is how many base rows have a value, so the base's
+	// total (BaseAverage times BaseCount) can be compared with this
+	// experiment's.
+	BaseCount    *int     `json:"baseCount,omitempty"`
+	Count        int      `json:"count"`
+	Diff         *float32 `json:"diff,omitempty"`
+	Improvements int      `json:"improvements"`
+	Name         string   `json:"name"`
+	Regressions  int      `json:"regressions"`
+	Unit         *string  `json:"unit,omitempty"`
 }
 
 // MetricType Type of metric to be created. Values:
@@ -2200,8 +3019,52 @@ type NotificationPolicy struct {
 	// Notifiers NotifiersByCondition represents notifiers for each severity level.
 	Notifiers *NotifiersByCondition `json:"notifiers,omitempty"`
 
+	// Routes Routes send alerts to other notifiers by their labels. Routes are
+	// checked in order, and a route can have child routes. A global
+	// policy cannot have routes.
+	Routes *[]NotificationRoute `json:"routes,omitempty"`
+
 	// UpdatedAtEpochMs UpdatedAtEpochMs is the updated at time in milliseconds since epoch.
 	UpdatedAtEpochMs *int `json:"updated_at_epoch_ms,omitempty"`
+}
+
+// NotificationRoute NotificationRoute sends the alerts that match its matchers to its
+// notifiers. A policy checks its routes in order. The first route that
+// matches gets the alert, unless that route sets `continue`: then the
+// routes after it are checked too. If no route matches, the notifiers
+// of the policy get the alert.
+type NotificationRoute struct {
+	// Continue Continue makes the policy check the next routes after this route
+	// matches. Use it to send one alert to more than one route.
+	Continue *bool `json:"continue,omitempty"`
+
+	// GroupBy GroupBy lists the labels that put alerts into one notification.
+	// Use ["..."] to send each alert alone. If empty, the route uses the
+	// grouping of its parent route, or of the monitor.
+	GroupBy *[]string `json:"group_by,omitempty"`
+
+	// GroupInterval GroupInterval is the time to wait before a notification about new
+	// alerts in a group. If empty, the route uses the value of its parent.
+	GroupInterval *string `json:"group_interval,omitempty"`
+
+	// GroupWait GroupWait is the time to wait before the first notification of a
+	// new group. If empty, the route uses the value of its parent.
+	GroupWait *string `json:"group_wait,omitempty"`
+
+	// Matchers Matchers select the alerts of the route. All matchers must match.
+	// A route without matchers matches all alerts.
+	Matchers *[]LabelMatcher `json:"matchers,omitempty"`
+
+	// Notifiers NotifiersByCondition represents notifiers for each severity level.
+	Notifiers *NotifiersByCondition `json:"notifiers,omitempty"`
+
+	// RepeatInterval RepeatInterval is the time to wait before a notification is sent
+	// again for an alert that still fires. If empty, the route uses the
+	// value of its parent.
+	RepeatInterval *string `json:"repeat_interval,omitempty"`
+
+	// Routes Routes are child routes. They are checked when this route matches.
+	Routes *[]NotificationRoute `json:"routes,omitempty"`
 }
 
 // Notifier Notifier represents a single notification target.
@@ -2231,6 +3094,9 @@ type Notifier struct {
 	// UpdatedAtEpochMs UpdatedAtEpochMs is the updated at time in milliseconds since epoch.
 	UpdatedAtEpochMs *int `json:"updated_at_epoch_ms,omitempty"`
 
+	// VictoropsConfig VictorOpsConfig configures notifications via Splunk On-Call (VictorOps).
+	VictoropsConfig *VictorOpsConfig `json:"victorops_config,omitempty"`
+
 	// WebhookConfig WebhookConfig configures notifications via a generic webhook.
 	WebhookConfig *WebhookConfig `json:"webhook_config,omitempty"`
 }
@@ -2249,48 +3115,19 @@ type NotifiersByCondition struct {
 	Warn     *[]openapi_types.UUID `json:"warn,omitempty"`
 }
 
-// OAuth2 OAuth2 is the oauth2 client configuration.
-type OAuth2 struct {
-	// TLSConfig TLSConfig configures the options for TLS connections.
-	TLSConfig        *TLSConfig `json:"TLSConfig,omitempty"`
-	ClientId         string     `json:"client_id"`
-	ClientSecret     *string    `json:"client_secret,omitempty"`
-	ClientSecretFile *string    `json:"client_secret_file,omitempty"`
-
-	// ClientSecretRef ClientSecretRef is the name of the secret within the secret manager to use as the client
-	// secret.
-	ClientSecretRef *string            `json:"client_secret_ref,omitempty"`
-	EndpointParams  *map[string]string `json:"endpoint_params,omitempty"`
-
-	// NoProxy NoProxy contains addresses that should not use a proxy.
-	NoProxy *string `json:"no_proxy,omitempty"`
-
-	// ProxyConnectHeader ProxyConnectHeader optionally specifies headers to send to
-	// proxies during CONNECT requests. Assume that at least _some_ of
-	// these headers are going to contain secrets and use Secret as the
-	// value type instead of string.
-	ProxyConnectHeader *map[string]*[]string `json:"proxy_connect_header,omitempty"`
-
-	// ProxyFromEnvironment ProxyFromEnvironment makes use of net/http ProxyFromEnvironment function
-	// to determine proxies.
-	ProxyFromEnvironment *bool     `json:"proxy_from_environment,omitempty"`
-	Scopes               *[]string `json:"scopes,omitempty"`
-	TokenUrl             string    `json:"token_url"`
-}
-
 // OpsGenieConfig OpsGenieConfig configures notifications via OpsGenie.
 type OpsGenieConfig struct {
 	Actions *string `json:"actions,omitempty"`
 	ApiKey  *string `json:"api_key,omitempty"`
 
-	// ApiUrl URL is a custom URL type that allows validation at configuration load time.
+	// ApiUrl URL is a custom type that represents an HTTP or HTTPS URL and allows validation at configuration load time.
 	ApiUrl      *URL               `json:"api_url,omitempty"`
 	Description *string            `json:"description,omitempty"`
 	Details     *map[string]string `json:"details,omitempty"`
 	Entity      *string            `json:"entity,omitempty"`
 
-	// HttpConfig HTTPClientConfig configures an HTTP client.
-	HttpConfig   *HTTPClientConfig          `json:"http_config,omitempty"`
+	// HttpConfig HTTPConfig configures the HTTP client of a notifier.
+	HttpConfig   *HTTPConfig                `json:"http_config,omitempty"`
 	Message      *string                    `json:"message,omitempty"`
 	Note         *string                    `json:"note,omitempty"`
 	Priority     *string                    `json:"priority,omitempty"`
@@ -2322,8 +3159,8 @@ type PagerdutyConfig struct {
 	Details     *map[string]string `json:"details,omitempty"`
 	Group       *string            `json:"group,omitempty"`
 
-	// HttpConfig HTTPClientConfig configures an HTTP client.
-	HttpConfig     *HTTPClientConfig `json:"http_config,omitempty"`
+	// HttpConfig HTTPConfig configures the HTTP client of a notifier.
+	HttpConfig     *HTTPConfig       `json:"http_config,omitempty"`
 	Images         *[]PagerdutyImage `json:"images,omitempty"`
 	Links          *[]PagerdutyLink  `json:"links,omitempty"`
 	RoutingKey     *string           `json:"routing_key,omitempty"`
@@ -2333,7 +3170,7 @@ type PagerdutyConfig struct {
 	Severity       *string           `json:"severity,omitempty"`
 	Source         *string           `json:"source,omitempty"`
 
-	// Url URL is a custom URL type that allows validation at configuration load time.
+	// Url URL is a custom type that represents an HTTP or HTTPS URL and allows validation at configuration load time.
 	Url *URL `json:"url,omitempty"`
 }
 
@@ -2370,12 +3207,26 @@ type PatchIntegration struct {
 	TypeSpecificData *PatchIntegration_TypeSpecificData `json:"typeSpecificData,omitempty"`
 }
 
-// PatchIntegrationTypeSpecificData4 Type-specific config for integration variants not yet typed in this spec (Grafana, GCP, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
-type PatchIntegrationTypeSpecificData4 map[string]interface{}
+// PatchIntegrationTypeSpecificData10 Type-specific config for integration variants not yet typed in this spec (Grafana, CloudWatch dashboard, S3 log pull). Shape depends on the parent `type` field; consult the backend models for the variant in use.
+type PatchIntegrationTypeSpecificData10 map[string]interface{}
 
 // PatchIntegration_TypeSpecificData defines model for PatchIntegration.TypeSpecificData.
 type PatchIntegration_TypeSpecificData struct {
 	union json.RawMessage
+}
+
+// Project defines model for Project.
+type Project struct {
+	CreatedAt   string  `json:"createdAt"`
+	CreatedBy   *string `json:"createdBy,omitempty"`
+	Description *string `json:"description,omitempty"`
+	Id          string  `json:"id"`
+
+	// IsDefault IsDefault is true for the built-in project that holds
+	// everything that names no project. It has no row: its id is "".
+	IsDefault bool   `json:"isDefault"`
+	Name      string `json:"name"`
+	UpdatedAt string `json:"updatedAt"`
 }
 
 // PrometheusQueryResponse defines model for PrometheusQueryResponse.
@@ -2430,6 +3281,104 @@ type PromptResponse struct {
 	Version         int                   `json:"version"`
 }
 
+// PutAWSAlertDelayRequest PutAWSAlertDelayRequest sets the delay of the alerts on aws_ metrics of an
+// instance.
+type PutAWSAlertDelayRequest struct {
+	// AlertDelaySeconds AlertDelaySeconds is whole minutes from 60 to 1800, or 0 to remove
+	// the delay of the instance and use the recommended delay.
+	AlertDelaySeconds int `json:"alertDelaySeconds"`
+}
+
+// RecordingRule RecordingRule evaluates a PromQL expression on an interval and stores
+// the result as a new metric.
+type RecordingRule struct {
+	// CreatedAt CreatedAt is when the rule was created.
+	CreatedAt *time.Time `json:"created_at,omitempty"`
+
+	// ExecutionGroup ExecutionGroup names a set of rules that run together, one after
+	// another, in the order of their creation. Put a rule that reads the
+	// output of another rule in the same group. If you do not set it,
+	// the rule runs in a group of its own, named by its ID.
+	ExecutionGroup *string `json:"execution_group,omitempty"`
+
+	// Id ID is the unique ID that Oodle gives the rule when it creates it.
+	// It never changes. Oodle ignores it in a create request.
+	Id *string `json:"id,omitempty"`
+
+	// IntervalSecs IntervalSecs is how often the rule runs, in seconds. The default
+	// is 60. All rules in one execution group run at the shortest
+	// interval of the group.
+	IntervalSecs *int `json:"interval_secs,omitempty"`
+
+	// LabelPolicy RecordingRuleLabelPolicy sets labels on every series that a recording rule writes.
+	LabelPolicy *RecordingRuleLabelPolicy `json:"label_policy,omitempty"`
+
+	// MetricName MetricName is the name of the metric that the rule writes.
+	MetricName string `json:"metric_name"`
+
+	// Name Name is the display name of the rule.
+	Name string `json:"name"`
+
+	// PrometheusExpr PrometheusExpr is the PromQL expression that the rule evaluates.
+	PrometheusExpr string `json:"prometheus_expr"`
+
+	// UpdatedAt UpdatedAt is when the rule was last changed.
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+}
+
+// RecordingRuleLabelPolicy RecordingRuleLabelPolicy sets labels on every series that a recording rule writes.
+type RecordingRuleLabelPolicy struct {
+	// Add Add sets these labels on each recorded series. A label that the
+	// expression already returns is replaced.
+	Add *map[string]string `json:"add,omitempty"`
+}
+
+// RecordingRuleListResponse RecordingRuleListResponse holds one page of recording rules.
+type RecordingRuleListResponse struct {
+	// Page RecordingRulesPage tells the client how to read the next page.
+	Page           RecordingRulesPage `json:"page"`
+	RecordingRules *[]RecordingRule   `json:"recording_rules"`
+}
+
+// RecordingRuleResponse RecordingRuleResponse holds one recording rule. It is empty for a dry
+// run.
+type RecordingRuleResponse struct {
+	// RecordingRule RecordingRule evaluates a PromQL expression on an interval and stores
+	// the result as a new metric.
+	RecordingRule *RecordingRule `json:"recording_rule,omitempty"`
+}
+
+// RecordingRuleStatus RecordingRuleStatus is the last evaluation of a recording rule.
+type RecordingRuleStatus struct {
+	// EvaluationTimeSecs EvaluationTimeSecs is how long the last evaluation took.
+	EvaluationTimeSecs *float32 `json:"evaluation_time_secs,omitempty"`
+
+	// Health Health is "ok", "err" or "unknown". A rule that has not run yet,
+	// or that the evaluator does not have yet, is "unknown".
+	Health string `json:"health"`
+
+	// Id ID is the ID of the rule.
+	Id string `json:"id"`
+
+	// LastError LastError is the error of the last evaluation, if it failed.
+	LastError *string `json:"last_error,omitempty"`
+
+	// LastEvaluation LastEvaluation is when the rule last ran.
+	LastEvaluation *time.Time `json:"last_evaluation,omitempty"`
+}
+
+// RecordingRuleStatusResponse RecordingRuleStatusResponse holds the status of one recording rule.
+type RecordingRuleStatusResponse struct {
+	// Status RecordingRuleStatus is the last evaluation of a recording rule.
+	Status RecordingRuleStatus `json:"status"`
+}
+
+// RecordingRulesPage RecordingRulesPage tells the client how to read the next page.
+type RecordingRulesPage struct {
+	// NextToken NextToken reads the next page. It is empty on the last page.
+	NextToken *string `json:"next_token,omitempty"`
+}
+
 // RenameDatasetFolderRequest RenameDatasetFolderRequest moves every dataset under one folder
 // path to another.
 //
@@ -2472,6 +3421,81 @@ type RenameDatasetRequest struct {
 	Name string `json:"name"`
 }
 
+// RenderCollectorIntegration RenderCollectorIntegration is one OpenTelemetry Collector stack in the
+// customer's AWS account. The collector gets the Render metrics stream and
+// sends it to Datadog and Oodle.
+type RenderCollectorIntegration struct {
+	// ApiKeyId ApiKeyId is the ID of the Oodle API key that the stack has. The
+	// collector accepts only this key from Render, so the tile shows the
+	// same key for the Render streams. It is the ID, never the key.
+	ApiKeyId *string `json:"apiKeyId,omitempty"`
+
+	// DatadogSite DatadogSite is the Datadog site host, for example `us5.datadoghq.com`.
+	DatadogSite *string `json:"datadogSite,omitempty"`
+
+	// HostName HostName is the host that Render sends the metrics stream to.
+	HostName *string `json:"hostName,omitempty"`
+
+	// InstanceType InstanceType is the EC2 instance type of the collector.
+	InstanceType *string `json:"instanceType,omitempty"`
+
+	// Region Region is the AWS region of the stack, for example `us-east-1`.
+	Region *string `json:"region,omitempty"`
+
+	// StackName StackName is the CloudFormation stack name.
+	StackName *string `json:"stackName,omitempty"`
+
+	// TemplateVersion TemplateVersion is the version of the CloudFormation template that
+	// launched the stack, for example `v1`. The tile compares it with the
+	// current template to show that an update is available.
+	TemplateVersion *string `json:"templateVersion,omitempty"`
+}
+
+// RenderCollectorIntegrationWrapper defines model for RenderCollectorIntegrationWrapper.
+type RenderCollectorIntegrationWrapper struct {
+	// RenderCollectorIntegration RenderCollectorIntegration is one OpenTelemetry Collector stack in the
+	// customer's AWS account. The collector gets the Render metrics stream and
+	// sends it to Datadog and Oodle.
+	RenderCollectorIntegration *RenderCollectorIntegration `json:"renderCollectorIntegration,omitempty"`
+}
+
+// RenderDatadogIntegration RenderDatadogIntegration is the Datadog account that gets a copy of the
+// Render logs that Oodle receives.
+type RenderDatadogIntegration struct {
+	// ApiKey ApiKey is a Datadog organization API key. It is write-only: a
+	// response has `********` in its place. Send `********` back to keep the
+	// stored key.
+	ApiKey *string `json:"apiKey,omitempty"`
+
+	// Site Site is the Datadog site host, for example `us5.datadoghq.com`.
+	Site *string `json:"site,omitempty"`
+}
+
+// RenderDatadogIntegrationWrapper defines model for RenderDatadogIntegrationWrapper.
+type RenderDatadogIntegrationWrapper struct {
+	// RenderDatadogIntegration RenderDatadogIntegration is the Datadog account that gets a copy of the
+	// Render logs that Oodle receives.
+	RenderDatadogIntegration *RenderDatadogIntegration `json:"renderDatadogIntegration,omitempty"`
+}
+
+// RowComparison RowComparison is how one row of an experiment compares with
+// the base experiment.
+type RowComparison struct {
+	// BaseMetrics BaseMetrics is the same for the row metrics (duration, tokens,
+	// cost), by the names RowMetrics reads, so a metric cell can show
+	// its change as a score cell does.
+	BaseMetrics *map[string]float32 `json:"baseMetrics"`
+
+	// BaseScores BaseScores is the base's score of each name for the key,
+	// averaged over the base rows that share the key. Empty when
+	// the row is not matched.
+	BaseScores *map[string]float32 `json:"baseScores"`
+
+	// Matched Matched is true when the base has a row with the same
+	// RowMatchKey.
+	Matched bool `json:"matched"`
+}
+
 // RuleInUseResponse RuleInUseResponse is the 409 answer to a rename or delete of
 // an evaluation rule that other rules depend on: they gate on
 // it, or their code reads its scores by name.
@@ -2479,6 +3503,18 @@ type RuleInUseResponse struct {
 	Dependents *[]NamedRef `json:"dependents"`
 	Error      string      `json:"error"`
 	Message    string      `json:"message"`
+}
+
+// RunMetricAggregate RunMetricAggregate is the average of one row metric over the
+// rows of a run, as the run summary shows it.
+type RunMetricAggregate struct {
+	Average float32 `json:"average"`
+
+	// Count Count is how many rows have a value. A row with no value
+	// is not a zero.
+	Count int     `json:"count"`
+	Name  string  `json:"name"`
+	Unit  *string `json:"unit,omitempty"`
 }
 
 // RunScoreAggregate RunScoreAggregate is every score of one name over one
@@ -2535,6 +3571,327 @@ type RunScoreAggregate struct {
 	// Values Values counts each distinct label of a categorical
 	// score. Absent when the name has no labelled scores.
 	Values *map[string]int `json:"values,omitempty"`
+}
+
+// SLO SLO is a service level objective: the share of good events in a rolling
+// window, and the target for that share.
+type SLO struct {
+	// Alerts SLOAlerts are the alerts of an SLO. Oodle writes their queries, and
+	// changes and deletes them with the SLO.
+	Alerts *SLOAlerts `json:"alerts,omitempty"`
+
+	// CorrectedGoodExpr CorrectedGoodExpr is good_expr without the corrected times. It is set
+	// only for an events SLO that has corrections. Oodle ignores it in a
+	// request.
+	CorrectedGoodExpr *string `json:"corrected_good_expr,omitempty"`
+
+	// CorrectedTotalExpr CorrectedTotalExpr is total_expr without the corrected times.
+	CorrectedTotalExpr *string `json:"corrected_total_expr,omitempty"`
+
+	// CorrectionTerm CorrectionTerm is a PromQL scalar that is 1 in a corrected time. It is
+	// set only for a time_slice or monitor SLO that has corrections.
+	CorrectionTerm *string `json:"correction_term,omitempty"`
+
+	// CreatedAt CreatedAt is when the SLO was created.
+	CreatedAt *time.Time `json:"created_at,omitempty"`
+
+	// CreatedBy CreatedBy is the user who made the SLO. Oodle ignores it in a request.
+	CreatedBy *string `json:"created_by,omitempty"`
+
+	// Description Description says what the SLO promises, and can have links.
+	Description *string `json:"description,omitempty"`
+
+	// Editors Editors are the emails of the users who can change the SLO, together
+	// with its creator and the admins. With an empty list, every user with
+	// the Editor role can. A request without it does not change it.
+	Editors *[]string `json:"editors,omitempty"`
+
+	// Env Env is the environment that the SLO is for. An SLO without one
+	// shows in every environment.
+	Env *string `json:"env,omitempty"`
+
+	// GoodExpr GoodExpr is the PromQL that counts the good events in the window. It
+	// must return one series with no labels, or one for each group of
+	// group_by, and each range must be the window. A window above 7d needs a subquery, such as
+	// sum_over_time((sum(increase(x[5m])))[30d:5m]).
+	GoodExpr *string `json:"good_expr,omitempty"`
+
+	// GroupBy GroupBy are up to 5 label names. The SLO then also has a status for
+	// each combination of their values. The queries must return one series
+	// for each group, for example with sum by (region) (...). An events SLO
+	// adds up the events of all groups. A time_slice SLO is good while all
+	// groups are good.
+	GroupBy *[]string `json:"group_by,omitempty"`
+
+	// Id ID is the unique ID that Oodle gives the SLO when it creates it.
+	// It is the slo_id label of the recorded metrics and never changes.
+	// Oodle ignores it in a create request.
+	Id *string `json:"id,omitempty"`
+
+	// IntervalSecs IntervalSecs is how often Oodle calculates the SLO, in seconds. The
+	// default is 60 and the longest is 300. It is always 300 for an events
+	// SLO with a window above 7d, and always 60 for a monitor SLO.
+	IntervalSecs *int `json:"interval_secs,omitempty"`
+
+	// Kind Kind is "events", which is the default, "time_slice" or "monitor". A
+	// time_slice SLO is the share of time that is good. Its good_expr is 1
+	// in a good interval and 0 in a bad one, and it has no total_expr. A
+	// monitor SLO is the share of time in which its monitor_ids do not
+	// alert. The kind of an SLO cannot change.
+	Kind *string `json:"kind,omitempty"`
+
+	// Labels Labels are more labels of the SLO, such as its team. They are on the
+	// oodle_slo_info metric only.
+	Labels *map[string]string `json:"labels,omitempty"`
+
+	// MonitorIds MonitorIDs are the 1 to 20 monitors of a monitor SLO. The SLO is the
+	// share of time in which none of them has a critical alert. Oodle writes
+	// its good_expr.
+	MonitorIds *[]string `json:"monitor_ids,omitempty"`
+
+	// MoreWindows MoreWindows are up to 2 more windows, each with a target of its own.
+	// The status and the alerts of the SLO are those of window.
+	MoreWindows *[]SLOWindow `json:"more_windows,omitempty"`
+
+	// Name Name is the display name of the SLO.
+	Name string `json:"name"`
+
+	// ReadOnly ReadOnly tells that the caller cannot change the SLO. Oodle ignores it
+	// in a request.
+	ReadOnly *bool `json:"read_only,omitempty"`
+
+	// RecordingRuleIds RecordingRuleIDs are the recording rules of the SLO, in the order
+	// that they run. Oodle ignores them in a request.
+	RecordingRuleIds *[]string `json:"recording_rule_ids,omitempty"`
+
+	// Service Service is the service that the SLO is for, as the service catalog
+	// names it. The SLO shows on the page of that service.
+	Service *string `json:"service,omitempty"`
+
+	// Source Source is "oodle", or "datadog" for an SLO that the Datadog migration
+	// made. After a change in Oodle, the next migration does not write over
+	// it. Oodle ignores it in a request.
+	Source *string `json:"source,omitempty"`
+
+	// TargetPercent TargetPercent is the target, such as 99.9. It is above 0 and below
+	// 100.
+	TargetPercent float32 `json:"target_percent"`
+
+	// TotalExpr TotalExpr is the PromQL that counts all events in the window, with
+	// the same rules as GoodExpr. A time_slice SLO has none.
+	TotalExpr *string `json:"total_expr,omitempty"`
+
+	// UpdatedAt UpdatedAt is when the SLO was last changed.
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+
+	// WarningPercent WarningPercent is an optional target above TargetPercent. The SLO
+	// shows a warning below it.
+	WarningPercent *float32 `json:"warning_percent,omitempty"`
+
+	// Window Window is the rolling window, such as 7d or 30d. It is from 1h to 90d,
+	// and the default is 7d.
+	Window *string `json:"window,omitempty"`
+}
+
+// SLOAlerts SLOAlerts are the alerts of an SLO. Oodle writes their queries, and
+// changes and deletes them with the SLO.
+type SLOAlerts struct {
+	// BurnRate SLOBurnRateAlert alerts on how fast the error budget is used. At a burn
+	// rate of 1, the budget lasts exactly the window of the SLO.
+	BurnRate *SLOBurnRateAlert `json:"burn_rate,omitempty"`
+
+	// ErrorBudget SLOBudgetAlert alerts on the share of the error budget that is used.
+	ErrorBudget *SLOBudgetAlert `json:"error_budget,omitempty"`
+}
+
+// SLOBudgetAlert SLOBudgetAlert alerts on the share of the error budget that is used.
+type SLOBudgetAlert struct {
+	// CriticalPercent CriticalPercent is the used share of the error budget that is
+	// critical, above 0 and at most 100. The default is 75.
+	CriticalPercent *float32 `json:"critical_percent,omitempty"`
+
+	// CustomRouting CustomRouting tells that the monitor has notification rules that
+	// notifier_ids cannot show. They stay unless notifier_ids is set. Oodle
+	// ignores it in a request.
+	CustomRouting *bool `json:"custom_routing,omitempty"`
+
+	// Message Message is the text of the notification. Oodle writes one when it is
+	// empty.
+	Message *string `json:"message,omitempty"`
+
+	// MonitorId MonitorID is the monitor of the alert. Oodle ignores it in a request.
+	MonitorId *string `json:"monitor_id,omitempty"`
+
+	// NotifierIds NotifierIDs are the notifiers that get the alert.
+	NotifierIds *[]string `json:"notifier_ids,omitempty"`
+
+	// WarningPercent WarningPercent is an optional share below CriticalPercent that gives
+	// a warning.
+	WarningPercent *float32 `json:"warning_percent,omitempty"`
+}
+
+// SLOBurnRateAlert SLOBurnRateAlert alerts on how fast the error budget is used. At a burn
+// rate of 1, the budget lasts exactly the window of the SLO.
+type SLOBurnRateAlert struct {
+	// BurnRate BurnRate is the burn rate that is too high. It must be below
+	// 1 / (1 - target), which is the burn rate when every event is bad. The
+	// default depends on the period and on the window of the SLO.
+	BurnRate *float32 `json:"burn_rate,omitempty"`
+
+	// CustomRouting CustomRouting tells that the monitor has notification rules that
+	// notifier_ids cannot show. They stay unless notifier_ids is set. Oodle
+	// ignores it in a request.
+	CustomRouting *bool `json:"custom_routing,omitempty"`
+
+	// Message Message is the text of the notification. Oodle writes one when it is
+	// empty.
+	Message *string `json:"message,omitempty"`
+
+	// MonitorId MonitorID is the monitor of the alert. Oodle ignores it in a request.
+	MonitorId *string `json:"monitor_id,omitempty"`
+
+	// NotifierIds NotifierIDs are the notifiers that get the alert.
+	NotifierIds *[]string `json:"notifier_ids,omitempty"`
+
+	// Period Period is the time to check: 1h for a sudden outage, 6h for a lasting
+	// problem, or 24h for a slow leak. The default is 1h. The alert also
+	// needs a high burn rate in the last 1/12 of the period, so that it
+	// ends soon after the errors do.
+	Period *string `json:"period,omitempty"`
+}
+
+// SLOCorrection SLOCorrection is a time that does not count against an SLO, such as a
+// planned maintenance. An events SLO leaves out the events of that time, a
+// monitor SLO leaves out the time, and a time_slice SLO counts it as good.
+type SLOCorrection struct {
+	// Category Category is Scheduled Maintenance, Outside Business Hours, Deployment
+	// or Other.
+	Category string `json:"category"`
+
+	// CreatedAt CreatedAt is when the correction was made.
+	CreatedAt *time.Time `json:"created_at,omitempty"`
+
+	// CreatedBy CreatedBy is the user who made the correction.
+	CreatedBy *string `json:"created_by,omitempty"`
+
+	// Description Description says why the time does not count.
+	Description *string `json:"description,omitempty"`
+
+	// DurationSecs DurationSecs is the length of each occurrence of a repeated correction.
+	DurationSecs *int `json:"duration_secs,omitempty"`
+
+	// End End is the end of a correction that does not repeat.
+	End *time.Time `json:"end,omitempty"`
+
+	// Id ID is made by Oodle, which ignores it in a create request.
+	Id *string `json:"id,omitempty"`
+
+	// Rrule RRule makes the correction repeat, as an iCalendar rule such as
+	// FREQ=WEEKLY;BYDAY=SA,SU. FREQ is DAILY, WEEKLY, MONTHLY or YEARLY, and
+	// INTERVAL, COUNT, UNTIL and BYDAY are permitted.
+	Rrule *string `json:"rrule,omitempty"`
+
+	// SloId SLOID is the SLO that the correction is for. Set it or slo_query.
+	SloId *string `json:"slo_id,omitempty"`
+
+	// SloQuery SLOQuery selects SLOs by their labels, such as
+	// "env:prod -team:payments service:web-*". It also applies to SLOs that
+	// match later. It cannot change after the create.
+	SloQuery *string `json:"slo_query,omitempty"`
+
+	// Start Start is the start of the correction, or of its first occurrence.
+	Start time.Time `json:"start"`
+
+	// Timezone Timezone is the time zone of the repeats, such as America/New_York.
+	// The default is UTC. An occurrence keeps its local time when the clocks
+	// change.
+	Timezone *string `json:"timezone,omitempty"`
+
+	// UpdatedAt UpdatedAt is when the correction was last changed.
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+}
+
+// SLOCorrectionBody SLOCorrectionBody holds one correction.
+type SLOCorrectionBody struct {
+	// Correction SLOCorrection is a time that does not count against an SLO, such as a
+	// planned maintenance. An events SLO leaves out the events of that time, a
+	// monitor SLO leaves out the time, and a time_slice SLO counts it as good.
+	Correction SLOCorrection `json:"correction"`
+}
+
+// SLOCorrectionList SLOCorrectionList holds corrections, newest first.
+type SLOCorrectionList struct {
+	Corrections *[]SLOCorrection `json:"corrections"`
+}
+
+// SLOCorrectionRequest SLOCorrectionRequest is the body of a create or update of a correction.
+type SLOCorrectionRequest struct {
+	// Correction SLOCorrection is a time that does not count against an SLO, such as a
+	// planned maintenance. An events SLO leaves out the events of that time, a
+	// monitor SLO leaves out the time, and a time_slice SLO counts it as good.
+	Correction SLOCorrection `json:"correction"`
+
+	// RequestId RequestID is an optional UUID that the client makes for one new
+	// correction. A create that comes again with it makes no second one.
+	RequestId *string `json:"request_id,omitempty"`
+}
+
+// SLOListResponse SLOListResponse holds the SLOs of an instance.
+type SLOListResponse struct {
+	Slos *[]SLO `json:"slos"`
+}
+
+// SLOResponse SLOResponse holds one SLO. It is empty for a dry run.
+type SLOResponse struct {
+	// Slo SLO is a service level objective: the share of good events in a rolling
+	// window, and the target for that share.
+	Slo *SLO `json:"slo,omitempty"`
+}
+
+// SLOWindow SLOWindow is one more window of an SLO.
+type SLOWindow struct {
+	// TargetPercent TargetPercent is the target in this window.
+	TargetPercent float32 `json:"target_percent"`
+
+	// WarningPercent WarningPercent is an optional target above TargetPercent.
+	WarningPercent *float32 `json:"warning_percent,omitempty"`
+
+	// Window Window is the rolling window, such as 30d.
+	Window string `json:"window"`
+}
+
+// SamplingRule SamplingRule is the API model of a trace sampling rule.
+type SamplingRule struct {
+	Description *string `json:"description,omitempty"`
+	Enabled     bool    `json:"enabled"`
+
+	// ExpiresAtEpochMs ExpiresAtEpochMs is when the rule stops applying, or 0 for never.
+	ExpiresAtEpochMs *int   `json:"expires_at_epoch_ms,omitempty"`
+	Id               string `json:"id"`
+
+	// KeepErrors KeepErrors stores every span with an error status.
+	KeepErrors bool `json:"keep_errors"`
+
+	// KeepPercent KeepPercent is the share of matching traces to store, from 0 to 100.
+	KeepPercent float32 `json:"keep_percent"`
+
+	// Matchers Matchers must all match a span for the rule to apply. A name is a span
+	// metric label (service_name, span_name, span_status, env, cluster,
+	// namespace) or a stored attribute column such as `span::http.route`.
+	Matchers         *[]MetricLabelMatcher `json:"matchers"`
+	RuleName         string                `json:"rule_name"`
+	UpdatedAtEpochMs *int                  `json:"updated_at_epoch_ms,omitempty"`
+}
+
+// SamplingRuleRequest SamplingRuleRequest is the request body to create or update a rule.
+type SamplingRuleRequest struct {
+	Description      *string               `json:"description,omitempty"`
+	Enabled          *bool                 `json:"enabled,omitempty"`
+	ExpiresAtEpochMs *int                  `json:"expires_at_epoch_ms,omitempty"`
+	KeepErrors       *bool                 `json:"keep_errors,omitempty"`
+	KeepPercent      float32               `json:"keep_percent"`
+	Matchers         *[]MetricLabelMatcher `json:"matchers"`
+	RuleName         string                `json:"rule_name"`
 }
 
 // SaveDashboardRequest defines model for SaveDashboardRequest.
@@ -2666,12 +4023,43 @@ type ScoreResponse struct {
 	Value       *float32 `json:"value,omitempty"`
 }
 
+// ScoreSummary ScoreSummary is the result of one score name over the rows
+// of an experiment, and its change against the base experiment.
+type ScoreSummary struct {
+	// Average Average is nil when no row has a number for the score.
+	Average     *float32 `json:"average,omitempty"`
+	BaseAverage *float32 `json:"baseAverage,omitempty"`
+	Count       int      `json:"count"`
+
+	// Diff Diff is Average minus BaseAverage.
+	Diff           *float32 `json:"diff,omitempty"`
+	HigherIsBetter bool     `json:"higherIsBetter"`
+
+	// Improvements Improvements and Regressions count the matched rows whose
+	// score moved in the good or the bad direction.
+	Improvements int    `json:"improvements"`
+	Name         string `json:"name"`
+	Regressions  int    `json:"regressions"`
+}
+
 // SendInvitationRequest SendInvitationRequest is the request body for sending
 // a single organization invitation.
 type SendInvitationRequest struct {
 	Email       string    `json:"email"`
 	Roles       *[]string `json:"roles"`
 	SenderEmail string    `json:"sender_email"`
+}
+
+// SetDropRuleEnabledRequest SetDropRuleEnabledRequest switches a rule on or off without sending the
+// whole rule.
+type SetDropRuleEnabledRequest struct {
+	Enabled bool `json:"enabled"`
+}
+
+// SetSamplingRuleEnabledRequest SetSamplingRuleEnabledRequest switches a rule on or off without sending
+// the whole rule.
+type SetSamplingRuleEnabledRequest struct {
+	Enabled bool `json:"enabled"`
 }
 
 // SlackAction SlackAction configures a single Slack action that is sent with each notification.
@@ -2703,21 +4091,21 @@ type SlackConfig struct {
 	Fields   *[]SlackField `json:"fields,omitempty"`
 	Footer   *string       `json:"footer,omitempty"`
 
-	// HttpConfig HTTPClientConfig configures an HTTP client.
-	HttpConfig   *HTTPClientConfig `json:"http_config,omitempty"`
-	IconEmoji    *string           `json:"icon_emoji,omitempty"`
-	IconUrl      *string           `json:"icon_url,omitempty"`
-	ImageUrl     *string           `json:"image_url,omitempty"`
-	LinkNames    *bool             `json:"link_names,omitempty"`
-	MrkdwnIn     *[]string         `json:"mrkdwn_in,omitempty"`
-	Pretext      *string           `json:"pretext,omitempty"`
-	SendResolved bool              `json:"send_resolved"`
-	ShortFields  *bool             `json:"short_fields,omitempty"`
-	Text         *string           `json:"text,omitempty"`
-	ThumbUrl     *string           `json:"thumb_url,omitempty"`
-	Title        *string           `json:"title,omitempty"`
-	TitleLink    *string           `json:"title_link,omitempty"`
-	Username     *string           `json:"username,omitempty"`
+	// HttpConfig HTTPConfig configures the HTTP client of a notifier.
+	HttpConfig   *HTTPConfig `json:"http_config,omitempty"`
+	IconEmoji    *string     `json:"icon_emoji,omitempty"`
+	IconUrl      *string     `json:"icon_url,omitempty"`
+	ImageUrl     *string     `json:"image_url,omitempty"`
+	LinkNames    *bool       `json:"link_names,omitempty"`
+	MrkdwnIn     *[]string   `json:"mrkdwn_in,omitempty"`
+	Pretext      *string     `json:"pretext,omitempty"`
+	SendResolved bool        `json:"send_resolved"`
+	ShortFields  *bool       `json:"short_fields,omitempty"`
+	Text         *string     `json:"text,omitempty"`
+	ThumbUrl     *string     `json:"thumb_url,omitempty"`
+	Title        *string     `json:"title,omitempty"`
+	TitleLink    *string     `json:"title_link,omitempty"`
+	Username     *string     `json:"username,omitempty"`
 }
 
 // SlackConfirmationField SlackConfirmationField protect users from destructive actions or particularly distinguished decisions
@@ -2829,8 +4217,19 @@ type SyntheticExtractRule struct {
 
 // SyntheticHTTPRuleConfig defines model for SyntheticHTTPRuleConfig.
 type SyntheticHTTPRuleConfig struct {
-	BearerToken         *string            `json:"bearer_token,omitempty"`
-	Body                *string            `json:"body,omitempty"`
+	BearerToken *string `json:"bearer_token,omitempty"`
+	Body        *string `json:"body,omitempty"`
+
+	// ContentAssertions Checks on the response body or a response header, in addition to expected_body and expected_headers.
+	ContentAssertions *[]struct {
+		// Header Response header name. Only for source "header".
+		Header   *string                                          `json:"header,omitempty"`
+		Operator SyntheticHTTPRuleConfigContentAssertionsOperator `json:"operator"`
+		Source   SyntheticHTTPRuleConfigContentAssertionsSource   `json:"source"`
+
+		// Value String to compare, or an RE2 regular expression for matches_regex.
+		Value string `json:"value"`
+	} `json:"content_assertions,omitempty"`
 	ExcludedStatusCodes *[]interface{}     `json:"excluded_status_codes,omitempty"`
 	ExpectedBody        *string            `json:"expected_body,omitempty"`
 	ExpectedHeaders     *map[string]string `json:"expected_headers,omitempty"`
@@ -2842,6 +4241,12 @@ type SyntheticHTTPRuleConfig struct {
 	Method              string             `json:"method"`
 	Url                 string             `json:"url"`
 }
+
+// SyntheticHTTPRuleConfigContentAssertionsOperator defines model for SyntheticHTTPRuleConfig.ContentAssertions.Operator.
+type SyntheticHTTPRuleConfigContentAssertionsOperator string
+
+// SyntheticHTTPRuleConfigContentAssertionsSource defines model for SyntheticHTTPRuleConfig.ContentAssertions.Source.
+type SyntheticHTTPRuleConfigContentAssertionsSource string
 
 // SyntheticHTTPStep HTTPStep is one request in a multistep chain.
 type SyntheticHTTPStep struct {
@@ -2922,6 +4327,17 @@ type SyntheticPingRuleConfig struct {
 	IntervalMs *int   `json:"interval_ms,omitempty"`
 }
 
+// SyntheticRetryConfig RetryConfig runs a failed scheduled check again before the failure is
+// recorded. A target that fails for a moment then does not fail the
+// check, and does not send an alert.
+type SyntheticRetryConfig struct {
+	// Count Count is the number of times to run the check again.
+	Count int `json:"count"`
+
+	// IntervalMs IntervalMs is the wait before each new run.
+	IntervalMs *int `json:"interval_ms,omitempty"`
+}
+
 // SyntheticRuleConfig RuleConfig is a union type for different rule configurations
 type SyntheticRuleConfig struct {
 	// Dns DNSRuleConfig is the configuration for DNS checks
@@ -2936,6 +4352,11 @@ type SyntheticRuleConfig struct {
 
 	// Ping PingRuleConfig is the configuration for ICMP ping checks
 	Ping *SyntheticPingRuleConfig `json:"ping,omitempty"`
+
+	// Retry RetryConfig runs a failed scheduled check again before the failure is
+	// recorded. A target that fails for a moment then does not fail the
+	// check, and does not send an alert.
+	Retry *SyntheticRetryConfig `json:"retry,omitempty"`
 
 	// Ssl SSLRuleConfig is the configuration for SSL certificate checks
 	Ssl *SyntheticSSLRuleConfig `json:"ssl,omitempty"`
@@ -3054,6 +4475,7 @@ type TestWebhookRequest struct {
 	Headers         *map[string]string `json:"headers,omitempty"`
 	Input           interface{}        `json:"input,omitempty"`
 	OutputPath      *string            `json:"outputPath,omitempty"`
+	OutputRegex     *string            `json:"outputRegex,omitempty"`
 	RequestTemplate *string            `json:"requestTemplate,omitempty"`
 	TimeoutSeconds  *int               `json:"timeoutSeconds,omitempty"`
 	Url             *string            `json:"url,omitempty"`
@@ -3089,11 +4511,181 @@ type TraceProcess struct {
 	Tags        *[]TraceSpanTag `json:"tags"`
 }
 
+// TraceQLAnyValue AnyValue is an attribute value in the OTLP JSON format. Only one
+// field is set.
+type TraceQLAnyValue struct {
+	BoolValue   *bool    `json:"boolValue,omitempty"`
+	DoubleValue *float32 `json:"doubleValue,omitempty"`
+
+	// IntValue IntValue is a 64-bit integer as a decimal string.
+	IntValue    *string `json:"intValue,omitempty"`
+	StringValue *string `json:"stringValue,omitempty"`
+}
+
+// TraceQLExemplar Exemplar is a span that is an example of a value in a series.
+type TraceQLExemplar struct {
+	// Labels Labels hold the trace ID and other span attributes.
+	Labels *[]TraceQLKeyValue `json:"labels,omitempty"`
+
+	// TimestampMs TimestampMs is the exemplar time in Unix epoch milliseconds.
+	TimestampMs int     `json:"timestampMs"`
+	Value       float32 `json:"value"`
+}
+
+// TraceQLKeyValue KeyValue is an attribute in the OTLP JSON format.
+type TraceQLKeyValue struct {
+	Key string `json:"key"`
+
+	// Value AnyValue is an attribute value in the OTLP JSON format. Only one
+	// field is set.
+	Value *TraceQLAnyValue `json:"value,omitempty"`
+}
+
+// TraceQLMetricsResponse QueryRangeResponse is the result of a TraceQL metrics query.
+type TraceQLMetricsResponse struct {
+	// Message Message tells why the response is partial.
+	Message *string `json:"message,omitempty"`
+
+	// Metrics SearchMetrics is information about the work that a query did.
+	Metrics *TraceQLSearchMetrics `json:"metrics,omitempty"`
+	Series  *[]TraceQLTimeSeries  `json:"series"`
+
+	// Status Status is "PARTIAL" when the series are not all the series
+	// of the query. Tempo uses the same field and values. Empty
+	// means complete.
+	Status *string `json:"status,omitempty"`
+}
+
+// TraceQLSample MetricsSample is one data point in a series.
+type TraceQLSample struct {
+	// TimestampMs TimestampMs is the sample time in Unix epoch milliseconds.
+	TimestampMs int     `json:"timestampMs"`
+	Value       float32 `json:"value"`
+}
+
+// TraceQLSearchMetrics SearchMetrics is information about the work that a query did.
+type TraceQLSearchMetrics struct {
+	CompletedJobs   *int `json:"completedJobs,omitempty"`
+	InspectedBytes  *int `json:"inspectedBytes,omitempty"`
+	InspectedTraces *int `json:"inspectedTraces,omitempty"`
+	TotalBlockBytes *int `json:"totalBlockBytes,omitempty"`
+	TotalBlocks     *int `json:"totalBlocks,omitempty"`
+	TotalJobs       *int `json:"totalJobs,omitempty"`
+}
+
+// TraceQLSearchResponse SearchResponse is the result of a TraceQL search.
+type TraceQLSearchResponse struct {
+	// Metrics SearchMetrics is information about the work that a query did.
+	Metrics *TraceQLSearchMetrics `json:"metrics,omitempty"`
+
+	// Traces Traces that have at least one span set that matches the
+	// query, newest first.
+	Traces *[]TraceQLTrace `json:"traces"`
+}
+
+// TraceQLServiceStats ServiceStats is the span count of one service in a trace.
+type TraceQLServiceStats struct {
+	ErrorCount *int `json:"errorCount,omitempty"`
+	SpanCount  int  `json:"spanCount"`
+}
+
+// TraceQLSpan TempoSpan is a matched span in a search result. It has only some
+// of the span fields. Get the trace by ID for the full spans.
+type TraceQLSpan struct {
+	Attributes *[]TraceQLKeyValue `json:"attributes,omitempty"`
+
+	// DurationNanos DurationNanos is the span duration in nanoseconds, as a
+	// decimal string.
+	DurationNanos string  `json:"durationNanos"`
+	Name          *string `json:"name,omitempty"`
+	SpanID        string  `json:"spanID"`
+
+	// StartTimeUnixNano StartTimeUnixNano is the span start time in Unix epoch
+	// nanoseconds, as a decimal string.
+	StartTimeUnixNano string `json:"startTimeUnixNano"`
+}
+
+// TraceQLSpanSet SpanSet is a set of spans in a trace that matched the query.
+type TraceQLSpanSet struct {
+	Attributes *[]TraceQLKeyValue `json:"attributes,omitempty"`
+
+	// Matched Matched is the number of spans that matched.
+	Matched int            `json:"matched"`
+	Spans   *[]TraceQLSpan `json:"spans"`
+}
+
+// TraceQLTagScope ScopeTagsV2 is the tag names of one scope.
+type TraceQLTagScope struct {
+	// Name Name is the scope: "resource", "span" or "intrinsic".
+	Name string    `json:"name"`
+	Tags *[]string `json:"tags"`
+}
+
+// TraceQLTagValue TagValue is one value of a tag, with its type.
+type TraceQLTagValue struct {
+	// Type Type is the value type, for example "string".
+	Type  string `json:"type"`
+	Value string `json:"value"`
+}
+
+// TraceQLTagValuesResponse SearchTagValuesV2Response is the list of values of one tag.
+type TraceQLTagValuesResponse struct {
+	TagValues *[]TraceQLTagValue `json:"tagValues"`
+}
+
+// TraceQLTagsResponse SearchTagsV2Response is the list of tag names, grouped by scope.
+type TraceQLTagsResponse struct {
+	Scopes *[]TraceQLTagScope `json:"scopes"`
+}
+
+// TraceQLTimeSeries TimeSeries is one series of a TraceQL metrics query. There is one
+// series for each group of the `by(...)` clause.
+type TraceQLTimeSeries struct {
+	Exemplars *[]TraceQLExemplar `json:"exemplars,omitempty"`
+
+	// Labels Labels identify the series. They hold the `by(...)` values.
+	Labels  *[]TraceQLKeyValue `json:"labels"`
+	Samples *[]TraceQLSample   `json:"samples"`
+}
+
+// TraceQLTrace TraceSearchMetadata is one trace in a TraceQL search result.
+type TraceQLTrace struct {
+	// DurationMs DurationMs is the trace duration in milliseconds.
+	DurationMs int `json:"durationMs"`
+
+	// RootServiceName RootServiceName is the service name of the root span.
+	RootServiceName string `json:"rootServiceName"`
+
+	// RootTraceName RootTraceName is the name of the root span.
+	RootTraceName string `json:"rootTraceName"`
+
+	// ServiceStats ServiceStats are span counts for each service in the trace.
+	ServiceStats *map[string]TraceQLServiceStats `json:"serviceStats,omitempty"`
+
+	// SpanSet SpanSet is a set of spans in a trace that matched the query.
+	SpanSet *TraceQLSpanSet `json:"spanSet,omitempty"`
+
+	// SpanSets SpanSets are the span sets that matched the query.
+	SpanSets *[]TraceQLSpanSet `json:"spanSets,omitempty"`
+
+	// StartTimeUnixNano StartTimeUnixNano is the trace start time in Unix epoch
+	// nanoseconds, as a decimal string.
+	StartTimeUnixNano string `json:"startTimeUnixNano"`
+
+	// TraceID TraceID is the hex trace ID.
+	TraceID string `json:"traceID"`
+}
+
 // TraceSpan defines model for TraceSpan.
 type TraceSpan struct {
-	Duration      int                   `json:"duration"`
-	EndTime       int                   `json:"endTime"`
-	Logs          *[]TraceSpanLog       `json:"logs"`
+	Duration int             `json:"duration"`
+	EndTime  int             `json:"endTime"`
+	Logs     *[]TraceSpanLog `json:"logs"`
+
+	// OmittedTags OmittedTags names the span tags whose values the response
+	// leaves out because they are large. Each tag exists on the
+	// span, and a read of the span with its values returns it.
+	OmittedTags   *[]string             `json:"omittedTags,omitempty"`
 	OperationName string                `json:"operationName"`
 	ParentSpanID  string                `json:"parentSpanID"`
 	ProcessID     string                `json:"processID"`
@@ -3196,7 +4788,7 @@ type TracesResponse struct {
 	Truncated *bool `json:"truncated,omitempty"`
 }
 
-// URL URL is a custom URL type that allows validation at configuration load time.
+// URL URL is a custom type that represents an HTTP or HTTPS URL and allows validation at configuration load time.
 type URL struct {
 	ForceQuery  bool   `json:"ForceQuery"`
 	Fragment    string `json:"Fragment"`
@@ -3241,7 +4833,11 @@ type UpdateDatasetItemRequest struct {
 
 // UpdateDropRuleRequest UpdateDropRuleRequest is the request body for updating a drop rule.
 type UpdateDropRuleRequest struct {
-	Filters *[]MetricLabelMatcher `json:"filters"`
+	// Enabled Enabled defaults to true on create and to the current state on
+	// update, so a client that does not know the field changes nothing.
+	Enabled          *bool                 `json:"enabled,omitempty"`
+	ExpiresAtEpochMs *int                  `json:"expires_at_epoch_ms,omitempty"`
+	Filters          *[]MetricLabelMatcher `json:"filters"`
 
 	// MetricName Matcher specifies a rule, which can match or set of labels or not.
 	MetricName MetricLabelMatcher `json:"metric_name"`
@@ -3287,8 +4883,18 @@ type UpdateEvalTemplateRequest struct {
 // UpdateEvaluationRuleRequest UpdateEvaluationRuleRequest patches an evaluation rule.
 // Pointer fields distinguish "not supplied" from a zero value.
 type UpdateEvaluationRuleRequest struct {
-	DependsOnRuleIds      *[]string   `json:"dependsOnRuleIds,omitempty"`
-	Enabled               *bool       `json:"enabled,omitempty"`
+	DependsOnRuleIds *[]string `json:"dependsOnRuleIds,omitempty"`
+	Enabled          *bool     `json:"enabled,omitempty"`
+
+	// Filters Filters pick the spans the evaluator scores: a list of
+	// {"name", "type", "value"}. An attribute is named with its
+	// kind, "span::gen_ai.operation.name" or
+	// "resource::service.name"; a dotted name without it is
+	// refused. "type" is 0 (equals), 1 (not equals), 2 (regex),
+	// 3 (not regex), 4 (one of) or 5 (not one of), the last two
+	// with a "multi_value" list, or "GT"/"GTE"/"LT"/"LTE". The
+	// words eq, neq, re, nre, oneof, not_oneof, gt, gte, lt and
+	// lte are accepted and stored as those.
 	Filters               interface{} `json:"filters,omitempty"`
 	GenerationSpansOnly   *bool       `json:"generationSpansOnly,omitempty"`
 	LlmConnectionId       *string     `json:"llmConnectionId,omitempty"`
@@ -3305,6 +4911,16 @@ type UpdateEvaluationRuleRequest struct {
 	VariableMapping interface{}             `json:"variableMapping,omitempty"`
 }
 
+// UpdateExperimentRequest UpdateExperimentRequest changes an experiment. An absent
+// field keeps its value.
+type UpdateExperimentRequest struct {
+	BaseExperimentId *string     `json:"baseExperimentId,omitempty"`
+	Description      *string     `json:"description,omitempty"`
+	Metadata         interface{} `json:"metadata,omitempty"`
+	Name             *string     `json:"name,omitempty"`
+	Tags             *[]string   `json:"tags,omitempty"`
+}
+
 // UpdateJobRequest UpdateJobRequest changes a job's status. Only cancellation is
 // accepted over the API; workers own the other transitions.
 type UpdateJobRequest struct {
@@ -3313,7 +4929,9 @@ type UpdateJobRequest struct {
 }
 
 // UpdateLLMConnectionRequest UpdateLLMConnectionRequest patches a connection. An empty
-// apiKey leaves the stored credential in place.
+// apiKey leaves the stored credential in place. An absent baseUrl
+// keeps the stored one, and an empty string clears it: a patch
+// that sets one field, such as isDefault, must not clear another.
 type UpdateLLMConnectionRequest struct {
 	ApiKey              *string     `json:"apiKey,omitempty"`
 	BaseUrl             *string     `json:"baseUrl,omitempty"`
@@ -3325,6 +4943,13 @@ type UpdateLLMConnectionRequest struct {
 	IsDefault           *bool       `json:"isDefault,omitempty"`
 	Name                *string     `json:"name,omitempty"`
 	Provider            *string     `json:"provider,omitempty"`
+}
+
+// UpdateProjectRequest UpdateProjectRequest changes a project. The name cannot
+// change, because traces carry it in the `oodle.project`
+// attribute.
+type UpdateProjectRequest struct {
+	Description string `json:"description"`
 }
 
 // UpdatePromptLabelsRequest UpdatePromptLabelsRequest replaces the label set on one
@@ -3340,9 +4965,33 @@ type UpdatePromptVersionLabelsRequest struct {
 	NewLabels *[]string `json:"newLabels"`
 }
 
+// UpdateRecordingRuleRequest UpdateRecordingRuleRequest is the body of an update request.
+type UpdateRecordingRuleRequest struct {
+	// DryRun DryRun checks the rule and stores nothing.
+	DryRun *bool `json:"dry_run,omitempty"`
+
+	// RecordingRule RecordingRule evaluates a PromQL expression on an interval and stores
+	// the result as a new metric.
+	RecordingRule RecordingRule `json:"recording_rule"`
+}
+
+// UpdateSLORequest UpdateSLORequest is the body of an update request.
+type UpdateSLORequest struct {
+	// DryRun DryRun checks the SLO and stores nothing.
+	DryRun *bool `json:"dry_run,omitempty"`
+
+	// Slo SLO is a service level objective: the share of good events in a rolling
+	// window, and the target for that share.
+	Slo SLO `json:"slo"`
+}
+
 // UpdateUserRequest UpdateUserRequest is the request body for updating a
 // user within the organization.
 type UpdateUserRequest struct {
+	// Force Force lowers the user's personal api keys to the new roles. Without
+	// it, a change that leaves a key with more access than its owner is
+	// refused.
+	Force  *bool     `json:"force,omitempty"`
 	Roles  *[]string `json:"roles"`
 	UserId string    `json:"user_id"`
 }
@@ -3350,13 +4999,15 @@ type UpdateUserRequest struct {
 // UpdateWebhookRequest UpdateWebhookRequest patches a webhook. A nil headers map
 // keeps the stored headers; an empty one clears them; a value
 // equal to WebhookSecretMask keeps that one header's stored
-// value. Nil requestTemplate / outputPath keep the stored
-// values; an empty string resets them to the default.
+// value. Nil requestTemplate / outputPath / outputRegex keep
+// the stored values; an empty string resets them to the
+// default.
 type UpdateWebhookRequest struct {
 	Description     *string            `json:"description,omitempty"`
 	Headers         *map[string]string `json:"headers,omitempty"`
 	Name            *string            `json:"name,omitempty"`
 	OutputPath      *string            `json:"outputPath,omitempty"`
+	OutputRegex     *string            `json:"outputRegex,omitempty"`
 	RequestTemplate *string            `json:"requestTemplate,omitempty"`
 	TimeoutSeconds  *int               `json:"timeoutSeconds,omitempty"`
 	Url             *string            `json:"url,omitempty"`
@@ -3441,6 +5092,10 @@ type ValidateEvalTemplateRequest struct {
 	Libraries   *map[string]string `json:"libraries,omitempty"`
 	LibraryPins *map[string]int    `json:"libraryPins,omitempty"`
 
+	// ModelParams ModelParams of a webhook evaluator: `webhookId` and an
+	// optional `requestTemplate`.
+	ModelParams interface{} `json:"modelParams,omitempty"`
+
 	// Name Name is the name of the evaluator (rule) that would run
 	// the code. With it, the score reads are also checked for a
 	// read of its own scores and for a cycle.
@@ -3455,7 +5110,7 @@ type ValidateEvalTemplateRequest struct {
 	SourceCode         *string                 `json:"sourceCode,omitempty"`
 	SourceCodeLanguage *string                 `json:"sourceCodeLanguage,omitempty"`
 
-	// Type Type is "llm", "code" or "output_comparer".
+	// Type Type is "llm", "code", "output_comparer" or "webhook".
 	Type string `json:"type"`
 }
 
@@ -3504,14 +5159,28 @@ type ValueExtractor struct {
 	Regex *string `json:"regex,omitempty"`
 }
 
+// VictorOpsConfig VictorOpsConfig configures notifications via Splunk On-Call (VictorOps).
+type VictorOpsConfig struct {
+	ApiKey *string `json:"api_key,omitempty"`
+
+	// ApiUrl URL is a custom type that represents an HTTP or HTTPS URL and allows validation at configuration load time.
+	ApiUrl            *URL               `json:"api_url,omitempty"`
+	CustomFields      *map[string]string `json:"custom_fields,omitempty"`
+	EntityDisplayName *string            `json:"entity_display_name,omitempty"`
+
+	// HttpConfig HTTPConfig configures the HTTP client of a notifier.
+	HttpConfig     *HTTPConfig `json:"http_config,omitempty"`
+	MessageType    *string     `json:"message_type,omitempty"`
+	MonitoringTool *string     `json:"monitoring_tool,omitempty"`
+	RoutingKey     *string     `json:"routing_key,omitempty"`
+	SendResolved   bool        `json:"send_resolved"`
+	StateMessage   *string     `json:"state_message,omitempty"`
+}
+
 // Webhook Webhook is an experiment target the customer hosts. An
 // experiment run against one posts every dataset item to its
 // URL and scores the reply, instead of calling an LLM
 // connection with a prompt.
-//
-// It is read and written through raw SQL for the same reason
-// `DatasetSchedule` is: the sqlboiler models predate the table.
-// `webhookColumns` is the one place the column list lives.
 type Webhook struct {
 	CreatedAt   string  `json:"createdAt"`
 	CreatedBy   *string `json:"createdBy,omitempty"`
@@ -3524,11 +5193,14 @@ type Webhook struct {
 	Id          string    `json:"id"`
 	Name        string    `json:"name"`
 	OutputPath  string    `json:"outputPath"`
+	OutputRegex string    `json:"outputRegex"`
 
 	// RequestTemplate RequestTemplate is the body sent per item, JSON text with
 	// `{{path}}` placeholders; empty means the item's input as
 	// the body. OutputPath reads the output out of the reply;
-	// empty means the whole body. See experiments/webhook.go.
+	// empty means the whole body. OutputRegex then cuts the
+	// output down to its match; empty keeps it whole. See
+	// experiments/webhook.go.
 	RequestTemplate string `json:"requestTemplate"`
 	TimeoutSeconds  int    `json:"timeoutSeconds"`
 	UpdatedAt       string `json:"updatedAt"`
@@ -3568,8 +5240,8 @@ type WebhookCall struct {
 
 // WebhookConfig WebhookConfig configures notifications via a generic webhook.
 type WebhookConfig struct {
-	// HttpConfig HTTPClientConfig configures an HTTP client.
-	HttpConfig *HTTPClientConfig `json:"http_config,omitempty"`
+	// HttpConfig HTTPConfig configures the HTTP client of a notifier.
+	HttpConfig *HTTPConfig `json:"http_config,omitempty"`
 
 	// MaxAlerts MaxAlerts is the maximum number of alerts to be sent per webhook message.
 	// Alerts exceeding this threshold will be truncated. Setting this to 0
@@ -3603,6 +5275,106 @@ type OodleApiServerAppsOauthModelsProtectedResourceMetadataResponse struct {
 	BearerMethodsSupported *[]string `json:"bearer_methods_supported,omitempty"`
 	Resource               string    `json:"resource"`
 	ScopesSupported        *[]string `json:"scopes_supported,omitempty"`
+}
+
+// OodleApiServerAppsSiemRuleList RuleList holds the detection rules of the instance.
+type OodleApiServerAppsSiemRuleList struct {
+	Rules *[]OodleSiemRule `json:"rules"`
+}
+
+// OodleApiServerAppsSiemSignalList SignalList is one page of signals.
+type OodleApiServerAppsSiemSignalList struct {
+	Signals *[]OodleSiemSignal `json:"signals"`
+
+	// Total Total is the number of signals that match, on all pages.
+	Total int `json:"total"`
+}
+
+// OodleApiServerAppsSiemUpdateSignalsRequest UpdateSignalsRequest changes one or more signals in the same way.
+type OodleApiServerAppsSiemUpdateSignalsRequest struct {
+	Assignee    *string `json:"assignee,omitempty"`
+	CloseReason *string `json:"closeReason,omitempty"`
+
+	// Ids IDs are the signals to change.
+	Ids    *[]string `json:"ids"`
+	Note   *string   `json:"note,omitempty"`
+	Status *string   `json:"status,omitempty"`
+}
+
+// OodleApiServerAppsSiemUpdateSignalsResponse UpdateSignalsResponse counts the signals of an update.
+type OodleApiServerAppsSiemUpdateSignalsResponse struct {
+	// Skipped Skipped are signals that cannot open again, because a newer signal
+	// of the same rule and entity is open.
+	Skipped int `json:"skipped"`
+	Updated int `json:"updated"`
+}
+
+// OodleSiemCustomRule CustomRule is the query of a customer rule.
+type OodleSiemCustomRule struct {
+	// DistinctField DistinctField, when set, makes the threshold count its distinct
+	// values and not the events.
+	DistinctField *string `json:"distinctField,omitempty"`
+	GroupBy       string  `json:"groupBy"`
+	IndexPattern  string  `json:"indexPattern"`
+	Query         string  `json:"query"`
+	WindowMinutes int     `json:"windowMinutes"`
+}
+
+// OodleSiemRule Rule describes one detection.
+type OodleSiemRule struct {
+	BuiltIn   bool    `json:"builtIn"`
+	CreatedBy *string `json:"createdBy,omitempty"`
+
+	// Custom CustomRule is the query of a customer rule.
+	Custom      *OodleSiemCustomRule `json:"custom,omitempty"`
+	Description string               `json:"description"`
+	Enabled     bool                 `json:"enabled"`
+	Id          string               `json:"id"`
+	Name        string               `json:"name"`
+
+	// NextSteps NextSteps tells the reader what to do about a signal.
+	NextSteps string    `json:"nextSteps"`
+	Severity  string    `json:"severity"`
+	Sources   *[]string `json:"sources"`
+	Tactic    string    `json:"tactic"`
+	Technique string    `json:"technique"`
+
+	// Threshold Threshold is the number of events, or of distinct values, in one
+	// window that makes a signal.
+	Threshold int `json:"threshold"`
+
+	// ThresholdLabel ThresholdLabel says what Threshold counts.
+	ThresholdLabel string     `json:"thresholdLabel"`
+	UpdatedAt      *time.Time `json:"updatedAt,omitempty"`
+}
+
+// OodleSiemSignal Signal is a stored detection that a person triages. New detections of
+// the same rule and entity add to the open signal.
+type OodleSiemSignal struct {
+	Activity    interface{} `json:"activity,omitempty"`
+	Assignee    *string     `json:"assignee,omitempty"`
+	CloseReason *string     `json:"closeReason,omitempty"`
+	Entity      string      `json:"entity"`
+	EntityType  string      `json:"entityType"`
+	EventCount  int         `json:"eventCount"`
+
+	// Evidence Evidence and Activity are set only when one signal is read.
+	Evidence     interface{} `json:"evidence,omitempty"`
+	FirstSeen    time.Time   `json:"firstSeen"`
+	Id           string      `json:"id"`
+	IndexPattern string      `json:"indexPattern"`
+	LastSeen     time.Time   `json:"lastSeen"`
+	LogQuery     string      `json:"logQuery"`
+	NextSteps    *string     `json:"nextSteps,omitempty"`
+	Proxy        *string     `json:"proxy,omitempty"`
+	RuleId       string      `json:"ruleId"`
+	RuleName     string      `json:"ruleName"`
+	Severity     string      `json:"severity"`
+	Source       string      `json:"source"`
+	Status       string      `json:"status"`
+	Tactic       string      `json:"tactic"`
+	Technique    string      `json:"technique"`
+	Title        string      `json:"title"`
 }
 
 // OodleUtilHttputilsModelsError defines model for oodle_util_httputils_models_Error.
@@ -3742,6 +5514,18 @@ type QueryMetricsRangeParams struct {
 	OODLEINSTANCE string `json:"OODLE-INSTANCE"`
 }
 
+// RenameGenaiDatasetFolderParams defines parameters for RenameGenaiDatasetFolder.
+type RenameGenaiDatasetFolderParams struct {
+	// ProjectId Project ID. Omit it, or send `default`, for the default project, which holds everything that names no project. Names are unique in a project, so the same name in two projects is two objects.
+	ProjectId *string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// CreateGenaiDatasetItemParams defines parameters for CreateGenaiDatasetItem.
+type CreateGenaiDatasetItemParams struct {
+	// ProjectId Project ID. Omit it, or send `default`, for the default project, which holds everything that names no project. Names are unique in a project, so the same name in two projects is two objects.
+	ProjectId *string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
 // ListGenaiExperimentItemsParams defines parameters for ListGenaiExperimentItems.
 type ListGenaiExperimentItemsParams struct {
 	// DatasetRunId Run to list items for.
@@ -3761,6 +5545,33 @@ type ListGenaiDatasetsParams struct {
 
 	// Page 1-based page number. Defaults to 1.
 	Page *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// ProjectId Project ID. Omit it, or send `default`, for the default project, which holds everything that names no project. Names are unique in a project, so the same name in two projects is two objects.
+	ProjectId *string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// CreateGenaiDatasetParams defines parameters for CreateGenaiDataset.
+type CreateGenaiDatasetParams struct {
+	// ProjectId Project ID. Omit it, or send `default`, for the default project, which holds everything that names no project. Names are unique in a project, so the same name in two projects is two objects.
+	ProjectId *string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// DeleteGenaiDatasetParams defines parameters for DeleteGenaiDataset.
+type DeleteGenaiDatasetParams struct {
+	// ProjectId Project ID. Omit it, or send `default`, for the default project, which holds everything that names no project. Names are unique in a project, so the same name in two projects is two objects.
+	ProjectId *string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// GetGenaiDatasetParams defines parameters for GetGenaiDataset.
+type GetGenaiDatasetParams struct {
+	// ProjectId Project ID. Omit it, or send `default`, for the default project, which holds everything that names no project. Names are unique in a project, so the same name in two projects is two objects.
+	ProjectId *string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// RenameGenaiDatasetParams defines parameters for RenameGenaiDataset.
+type RenameGenaiDatasetParams struct {
+	// ProjectId Project ID. Omit it, or send `default`, for the default project, which holds everything that names no project. Names are unique in a project, so the same name in two projects is two objects.
+	ProjectId *string `form:"projectId,omitempty" json:"projectId,omitempty"`
 }
 
 // ListGenaiDatasetItemsParams defines parameters for ListGenaiDatasetItems.
@@ -3770,6 +5581,9 @@ type ListGenaiDatasetItemsParams struct {
 
 	// Page 1-based page number. Defaults to 1.
 	Page *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// ProjectId Project ID. Omit it, or send `default`, for the default project, which holds everything that names no project. Names are unique in a project, so the same name in two projects is two objects.
+	ProjectId *string `form:"projectId,omitempty" json:"projectId,omitempty"`
 
 	// Version RFC3339 timestamp. Returns the dataset as it stood at that moment, which is how a past run's inputs are recovered.
 	Version *string `form:"version,omitempty" json:"version,omitempty"`
@@ -3782,6 +5596,27 @@ type ListGenaiExperimentsParams struct {
 
 	// Page 1-based page number. Defaults to 1.
 	Page *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// ProjectId Project ID. Omit it, or send `default`, for the default project, which holds everything that names no project. Names are unique in a project, so the same name in two projects is two objects.
+	ProjectId *string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// DeleteGenaiDatasetScheduleParams defines parameters for DeleteGenaiDatasetSchedule.
+type DeleteGenaiDatasetScheduleParams struct {
+	// ProjectId Project ID. Omit it, or send `default`, for the default project, which holds everything that names no project. Names are unique in a project, so the same name in two projects is two objects.
+	ProjectId *string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// GetGenaiDatasetScheduleParams defines parameters for GetGenaiDatasetSchedule.
+type GetGenaiDatasetScheduleParams struct {
+	// ProjectId Project ID. Omit it, or send `default`, for the default project, which holds everything that names no project. Names are unique in a project, so the same name in two projects is two objects.
+	ProjectId *string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// SetGenaiDatasetScheduleParams defines parameters for SetGenaiDatasetSchedule.
+type SetGenaiDatasetScheduleParams struct {
+	// ProjectId Project ID. Omit it, or send `default`, for the default project, which holds everything that names no project. Names are unique in a project, so the same name in two projects is two objects.
+	ProjectId *string `form:"projectId,omitempty" json:"projectId,omitempty"`
 }
 
 // ListGenaiEvaluatorsParams defines parameters for ListGenaiEvaluators.
@@ -3799,10 +5634,88 @@ type ListGenaiEvaluationRulesParams struct {
 	EvaluatorType *string `form:"evaluatorType,omitempty" json:"evaluatorType,omitempty"`
 }
 
+// CompareGenaiExperimentsParams defines parameters for CompareGenaiExperiments.
+type CompareGenaiExperimentsParams struct {
+	// ExperimentIds Two to five experiment IDs, separated by commas. Each one after the first is summarized against the first.
+	ExperimentIds string `form:"experimentIds" json:"experimentIds"`
+
+	// Limit Results per page. Defaults to 50, capped at 200.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Moved `<scoreName>:better` or `<scoreName>:worse`. Needs `movedIn`. Lists only the inputs whose score of that name moved that way in `movedIn` against the first experiment, the rows behind the summary's count. `meta.totalItems` counts them.
+	Moved *string `form:"moved,omitempty" json:"moved,omitempty"`
+
+	// MovedIn The experiment that `moved` reads: one of `experimentIds` other than the first.
+	MovedIn *string `form:"movedIn,omitempty" json:"movedIn,omitempty"`
+
+	// MovedKind What `moved` names: `score` (the default) or `metric`, a row metric such as `duration`, where lower is better.
+	MovedKind *string `form:"movedKind,omitempty" json:"movedKind,omitempty"`
+
+	// Page 1-based page number. Defaults to 1.
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+}
+
+// ListGenaiProjectExperimentsParams defines parameters for ListGenaiProjectExperiments.
+type ListGenaiProjectExperimentsParams struct {
+	// DatasetId Only experiments over this dataset.
+	DatasetId *string `form:"datasetId,omitempty" json:"datasetId,omitempty"`
+
+	// Limit Results per page. Defaults to 50, capped at 200.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Name Only the experiment with this name.
+	Name *string `form:"name,omitempty" json:"name,omitempty"`
+
+	// Page 1-based page number. Defaults to 1.
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// ProjectId Project ID. Omit it for the default project. Send `*` to list the experiments of every project.
+	ProjectId *string `form:"projectId,omitempty" json:"projectId,omitempty"`
+
+	// Source Only experiments from this source: `oodle` (Oodle ran it), `api` or `braintrust` (your code uploaded the rows).
+	Source *string `form:"source,omitempty" json:"source,omitempty"`
+}
+
+// ListGenaiExperimentRowsParams defines parameters for ListGenaiExperimentRows.
+type ListGenaiExperimentRowsParams struct {
+	// CompareTo The id of a base experiment. Each row then carries `comparison`: whether the base has a row with the same input, and the base's scores for it. The rules are those of the summary.
+	CompareTo *string `form:"compareTo,omitempty" json:"compareTo,omitempty"`
+
+	// Cursor The `cursor` of the previous page. Omit it for the first page.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Results per page. Defaults to 50, capped at 200.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Moved `<scoreName>:better` or `<scoreName>:worse`. Needs `compareTo`. Lists only the rows whose score of that name moved that way against the base, and sets `movedTotal`. The cursor pages inside those rows.
+	Moved *string `form:"moved,omitempty" json:"moved,omitempty"`
+
+	// MovedKind What `moved` names: `score` (the default) or `metric`, a row metric such as `duration`, where lower is better.
+	MovedKind *string `form:"movedKind,omitempty" json:"movedKind,omitempty"`
+}
+
+// GetGenaiExperimentSummaryParams defines parameters for GetGenaiExperimentSummary.
+type GetGenaiExperimentSummaryParams struct {
+	// CompareTo Experiment ID to compare with. Defaults to the experiment's `baseExperimentId`, else the newest earlier experiment of the project.
+	CompareTo *string `form:"compareTo,omitempty" json:"compareTo,omitempty"`
+}
+
 // ListGenaiJobsParams defines parameters for ListGenaiJobs.
 type ListGenaiJobsParams struct {
 	// DatasetRunId List the jobs for one run. Omit to list jobs still pending.
 	DatasetRunId *string `form:"datasetRunId,omitempty" json:"datasetRunId,omitempty"`
+}
+
+// ListGenaiBackfillsParams defines parameters for ListGenaiBackfills.
+type ListGenaiBackfillsParams struct {
+	// End Lists runs created at or before this time (RFC3339). Leave it out for a range that ends now.
+	End *string `form:"end,omitempty" json:"end,omitempty"`
+
+	// Start Lists runs created at or after this time (RFC3339).
+	Start *string `form:"start,omitempty" json:"start,omitempty"`
+
+	// Status Lists runs in these states: pending, running, completed, failed or cancelled. Give it more than once, or separate the states with commas.
+	Status *string `form:"status,omitempty" json:"status,omitempty"`
 }
 
 // ListGenaiPromptsParams defines parameters for ListGenaiPrompts.
@@ -3859,6 +5772,12 @@ type ListGenaiScoresParams struct {
 	TraceId *string `form:"traceId,omitempty" json:"traceId,omitempty"`
 }
 
+// CreateLogmetricsParams defines parameters for CreateLogmetrics.
+type CreateLogmetricsParams struct {
+	// KeepId When true, the create keeps the id of the body. Without it, the create makes a new id.
+	KeepId *bool `form:"keep_id,omitempty" json:"keep_id,omitempty"`
+}
+
 // ListNamesParams defines parameters for ListNames.
 type ListNamesParams struct {
 	// EndTimeEpochMs End of the time range in epoch milliseconds
@@ -3901,6 +5820,63 @@ type GetMonitorStateByIdParams struct {
 	HistoryRange *string `form:"history_range,omitempty" json:"history_range,omitempty"`
 }
 
+// ListRecordingRulesParams defines parameters for ListRecordingRules.
+type ListRecordingRulesParams struct {
+	// ExecutionGroups Return only rules in these execution groups. Repeat the parameter or give a comma-separated list.
+	ExecutionGroups *string `form:"execution_groups,omitempty" json:"execution_groups,omitempty"`
+
+	// Ids Return only rules with these IDs. Repeat the parameter or give a comma-separated list.
+	Ids *string `form:"ids,omitempty" json:"ids,omitempty"`
+
+	// Names Return only rules with these names. Repeat the parameter or give a comma-separated list.
+	Names *string `form:"names,omitempty" json:"names,omitempty"`
+
+	// PageMaxSize Most rules to return in one page. 0 uses the default of 100. The largest page is 1000.
+	PageMaxSize *int `form:"page.max_size,omitempty" json:"page.max_size,omitempty"`
+
+	// PageToken The next_token of the previous page. Leave it empty for the first page.
+	PageToken *string `form:"page.token,omitempty" json:"page.token,omitempty"`
+}
+
+// ListSiemSignalsParams defines parameters for ListSiemSignals.
+type ListSiemSignalsParams struct {
+	// Assignee Email of the person that the signal is assigned to.
+	Assignee *string `form:"assignee,omitempty" json:"assignee,omitempty"`
+
+	// Entity Exact entity of the signal, such as an IP address, a user or a host.
+	Entity *string `form:"entity,omitempty" json:"entity,omitempty"`
+
+	// From Start of the time range, in epoch milliseconds. Default: 24 hours before the end. The range can be 90 days.
+	From *int64 `form:"from,omitempty" json:"from,omitempty"`
+
+	// Limit Most signals to return, from 1 to 200. Default: 50.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Offset Number of signals to skip.
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+
+	// Rule Comma-separated list of rule IDs.
+	Rule *string `form:"rule,omitempty" json:"rule,omitempty"`
+
+	// Search Text to find in the title and the entity.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// Severity Comma-separated list of info, low, medium, high and critical.
+	Severity *string `form:"severity,omitempty" json:"severity,omitempty"`
+
+	// Status Comma-separated list of open, acknowledged and closed.
+	Status *string `form:"status,omitempty" json:"status,omitempty"`
+
+	// To End of the time range, in epoch milliseconds. Default: now.
+	To *int64 `form:"to,omitempty" json:"to,omitempty"`
+}
+
+// ListSloCorrectionsParams defines parameters for ListSloCorrections.
+type ListSloCorrectionsParams struct {
+	// SloId Return only the corrections that apply to this SLO.
+	SloId *string `form:"slo_id,omitempty" json:"slo_id,omitempty"`
+}
+
 // ListLabelsParams defines parameters for ListLabels.
 type ListLabelsParams struct {
 	// End End of the time range in epoch microseconds
@@ -3916,6 +5892,69 @@ type GetTraceLabelValuesByIdParams struct {
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Start Start of the time range in epoch microseconds
+	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
+}
+
+// QueryTraceQLMetricsRangeParams defines parameters for QueryTraceQLMetricsRange.
+type QueryTraceQLMetricsRangeParams struct {
+	// End End of the time range in Unix epoch seconds
+	End *int64 `form:"end,omitempty" json:"end,omitempty"`
+
+	// Exemplars Maximum number of exemplars to return. The default is 100 and the maximum is 1000. Send 0 for no exemplars.
+	Exemplars *int `form:"exemplars,omitempty" json:"exemplars,omitempty"`
+
+	// Q TraceQL metrics query, for example `{} | rate() by (resource.service.name)`
+	Q string `form:"q" json:"q"`
+
+	// Start Start of the time range in Unix epoch seconds
+	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
+
+	// Step Width of each step: a duration such as `30s`, `5m` or `1h`, or a number of seconds. The default divides the range into 100 steps, with a minimum of 1 second.
+	Step *string `form:"step,omitempty" json:"step,omitempty"`
+}
+
+// SearchTraceQLParams defines parameters for SearchTraceQL.
+type SearchTraceQLParams struct {
+	// End End of the time range in Unix epoch seconds
+	End *int64 `form:"end,omitempty" json:"end,omitempty"`
+
+	// Limit Maximum number of traces to return. The default is 20 and the maximum is 1000.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Q TraceQL span selector, for example `{ span.http.status_code >= 500 }`
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Spss Spans for each span set. Accepted for Tempo compatibility. It has no effect at this time.
+	Spss *int `form:"spss,omitempty" json:"spss,omitempty"`
+
+	// Start Start of the time range in Unix epoch seconds
+	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
+}
+
+// ListTraceQLTagsParams defines parameters for ListTraceQLTags.
+type ListTraceQLTagsParams struct {
+	// End End of the time range in Unix epoch seconds. It has no effect at this time.
+	End *int64 `form:"end,omitempty" json:"end,omitempty"`
+
+	// Q TraceQL span selector. Only tags of spans that match it are listed.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Scope Scope of the tags: `resource`, `span` or `intrinsic`. It has no effect at this time.
+	Scope *string `form:"scope,omitempty" json:"scope,omitempty"`
+
+	// Start Start of the time range in Unix epoch seconds. It has no effect at this time.
+	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
+}
+
+// ListTraceQLTagValuesParams defines parameters for ListTraceQLTagValues.
+type ListTraceQLTagValuesParams struct {
+	// End End of the time range in Unix epoch seconds. It has no effect at this time.
+	End *int64 `form:"end,omitempty" json:"end,omitempty"`
+
+	// Q TraceQL span selector. Only values from spans that match it are listed. A selector that does not parse, such as the partial query that an editor sends while you type a value, is ignored, and values from all spans are listed.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Start Start of the time range in Unix epoch seconds. It has no effect at this time.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 }
 
@@ -3982,6 +6021,9 @@ type CreateDropRulesJSONRequestBody = CreateDropRuleRequest
 // UpdateDropRulesByIdJSONRequestBody defines body for UpdateDropRulesById for application/json ContentType.
 type UpdateDropRulesByIdJSONRequestBody = UpdateDropRuleRequest
 
+// SetDropRuleEnabledJSONRequestBody defines body for SetDropRuleEnabled for application/json ContentType.
+type SetDropRuleEnabledJSONRequestBody = SetDropRuleEnabledRequest
+
 // CreateDashboardsJSONRequestBody defines body for CreateDashboards for application/json ContentType.
 type CreateDashboardsJSONRequestBody = SaveDashboardRequest
 
@@ -3990,6 +6032,9 @@ type CreateFoldersJSONRequestBody = CreateFolderRequest
 
 // CreateIntegrationsJSONRequestBody defines body for CreateIntegrations for application/json ContentType.
 type CreateIntegrationsJSONRequestBody = CreateIntegrationRequest
+
+// UpdateAlertDelayJSONRequestBody defines body for UpdateAlertDelay for application/json ContentType.
+type UpdateAlertDelayJSONRequestBody = PutAWSAlertDelayRequest
 
 // PatchIntegrationsByIdJSONRequestBody defines body for PatchIntegrationsById for application/json ContentType.
 type PatchIntegrationsByIdJSONRequestBody = PatchIntegration
@@ -4042,6 +6087,18 @@ type CreateGenaiEvaluationRuleJSONRequestBody = CreateEvaluationRuleRequest
 // UpdateGenaiEvaluationRuleJSONRequestBody defines body for UpdateGenaiEvaluationRule for application/json ContentType.
 type UpdateGenaiEvaluationRuleJSONRequestBody = UpdateEvaluationRuleRequest
 
+// CreateGenaiProjectExperimentJSONRequestBody defines body for CreateGenaiProjectExperiment for application/json ContentType.
+type CreateGenaiProjectExperimentJSONRequestBody = CreateExperimentRequest
+
+// UpdateGenaiExperimentJSONRequestBody defines body for UpdateGenaiExperiment for application/json ContentType.
+type UpdateGenaiExperimentJSONRequestBody = UpdateExperimentRequest
+
+// AddGenaiExperimentFeedbackJSONRequestBody defines body for AddGenaiExperimentFeedback for application/json ContentType.
+type AddGenaiExperimentFeedbackJSONRequestBody = ExperimentFeedbackRequest
+
+// InsertGenaiExperimentRowsJSONRequestBody defines body for InsertGenaiExperimentRows for application/json ContentType.
+type InsertGenaiExperimentRowsJSONRequestBody = InsertExperimentRowsRequest
+
 // CreateGenaiJobJSONRequestBody defines body for CreateGenaiJob for application/json ContentType.
 type CreateGenaiJobJSONRequestBody = CreateJobRequest
 
@@ -4053,6 +6110,12 @@ type CreateGenaiLlmConnectionJSONRequestBody = CreateLLMConnectionRequest
 
 // UpdateGenaiLlmConnectionJSONRequestBody defines body for UpdateGenaiLlmConnection for application/json ContentType.
 type UpdateGenaiLlmConnectionJSONRequestBody = UpdateLLMConnectionRequest
+
+// CreateGenaiProjectJSONRequestBody defines body for CreateGenaiProject for application/json ContentType.
+type CreateGenaiProjectJSONRequestBody = CreateProjectRequest
+
+// UpdateGenaiProjectJSONRequestBody defines body for UpdateGenaiProject for application/json ContentType.
+type UpdateGenaiProjectJSONRequestBody = UpdateProjectRequest
 
 // CreateGenaiScoreJSONRequestBody defines body for CreateGenaiScore for application/json ContentType.
 type CreateGenaiScoreJSONRequestBody = CreateScoreRequest
@@ -4077,6 +6140,12 @@ type CreateGenaiWebhookJSONRequestBody = CreateWebhookRequest
 
 // UpdateGenaiWebhookJSONRequestBody defines body for UpdateGenaiWebhook for application/json ContentType.
 type UpdateGenaiWebhookJSONRequestBody = UpdateWebhookRequest
+
+// CreateLogblocksJSONRequestBody defines body for CreateLogblocks for application/json ContentType.
+type CreateLogblocksJSONRequestBody = LogBlock
+
+// UpdateLogblocksByIdJSONRequestBody defines body for UpdateLogblocksById for application/json ContentType.
+type UpdateLogblocksByIdJSONRequestBody = LogBlock
 
 // CreateLogmetricsJSONRequestBody defines body for CreateLogmetrics for application/json ContentType.
 type CreateLogmetricsJSONRequestBody = LogMetrics
@@ -4108,11 +6177,41 @@ type CreateNotifiersJSONRequestBody = Notifier
 // UpdateNotifiersByIdJSONRequestBody defines body for UpdateNotifiersById for application/json ContentType.
 type UpdateNotifiersByIdJSONRequestBody = Notifier
 
+// CreateRecordingRuleJSONRequestBody defines body for CreateRecordingRule for application/json ContentType.
+type CreateRecordingRuleJSONRequestBody = CreateRecordingRuleRequest
+
+// UpdateRecordingRuleJSONRequestBody defines body for UpdateRecordingRule for application/json ContentType.
+type UpdateRecordingRuleJSONRequestBody = UpdateRecordingRuleRequest
+
+// UpdateSiemSignalsJSONRequestBody defines body for UpdateSiemSignals for application/json ContentType.
+type UpdateSiemSignalsJSONRequestBody = OodleApiServerAppsSiemUpdateSignalsRequest
+
+// CreateSloCorrectionJSONRequestBody defines body for CreateSloCorrection for application/json ContentType.
+type CreateSloCorrectionJSONRequestBody = SLOCorrectionRequest
+
+// UpdateSloCorrectionJSONRequestBody defines body for UpdateSloCorrection for application/json ContentType.
+type UpdateSloCorrectionJSONRequestBody = SLOCorrectionRequest
+
+// CreateSloJSONRequestBody defines body for CreateSlo for application/json ContentType.
+type CreateSloJSONRequestBody = CreateSLORequest
+
+// UpdateSloJSONRequestBody defines body for UpdateSlo for application/json ContentType.
+type UpdateSloJSONRequestBody = UpdateSLORequest
+
 // CreateSyntheticMonitorsJSONRequestBody defines body for CreateSyntheticMonitors for application/json ContentType.
 type CreateSyntheticMonitorsJSONRequestBody = SyntheticMonitor
 
 // UpdateSyntheticMonitorsByIdJSONRequestBody defines body for UpdateSyntheticMonitorsById for application/json ContentType.
 type UpdateSyntheticMonitorsByIdJSONRequestBody = SyntheticMonitor
+
+// CreateTraceSamplingRulesJSONRequestBody defines body for CreateTraceSamplingRules for application/json ContentType.
+type CreateTraceSamplingRulesJSONRequestBody = SamplingRuleRequest
+
+// UpdateTraceSamplingRulesByIdJSONRequestBody defines body for UpdateTraceSamplingRulesById for application/json ContentType.
+type UpdateTraceSamplingRulesByIdJSONRequestBody = SamplingRuleRequest
+
+// SetTraceSamplingRuleEnabledJSONRequestBody defines body for SetTraceSamplingRuleEnabled for application/json ContentType.
+type SetTraceSamplingRuleEnabledJSONRequestBody = SetSamplingRuleEnabledRequest
 
 // DeleteUsersJSONRequestBody defines body for DeleteUsers for application/json ContentType.
 type DeleteUsersJSONRequestBody = DeleteUserRequest
@@ -4266,6 +6365,32 @@ func (t *CreateIntegrationRequest_TypeSpecificData) MergeAzureMetricsIntegration
 	return err
 }
 
+// AsGCPIntegration returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a GCPIntegration
+func (t CreateIntegrationRequest_TypeSpecificData) AsGCPIntegration() (GCPIntegration, error) {
+	var body GCPIntegration
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGCPIntegration overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided GCPIntegration
+func (t *CreateIntegrationRequest_TypeSpecificData) FromGCPIntegration(v GCPIntegration) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGCPIntegration performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided GCPIntegration
+func (t *CreateIntegrationRequest_TypeSpecificData) MergeGCPIntegration(v GCPIntegration) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCockroachDBCloudIntegrationWrapper returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a CockroachDBCloudIntegrationWrapper
 func (t CreateIntegrationRequest_TypeSpecificData) AsCockroachDBCloudIntegrationWrapper() (CockroachDBCloudIntegrationWrapper, error) {
 	var body CockroachDBCloudIntegrationWrapper
@@ -4292,22 +6417,152 @@ func (t *CreateIntegrationRequest_TypeSpecificData) MergeCockroachDBCloudIntegra
 	return err
 }
 
-// AsCreateIntegrationRequestTypeSpecificData4 returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a CreateIntegrationRequestTypeSpecificData4
-func (t CreateIntegrationRequest_TypeSpecificData) AsCreateIntegrationRequestTypeSpecificData4() (CreateIntegrationRequestTypeSpecificData4, error) {
-	var body CreateIntegrationRequestTypeSpecificData4
+// AsElasticCloudIntegrationWrapper returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a ElasticCloudIntegrationWrapper
+func (t CreateIntegrationRequest_TypeSpecificData) AsElasticCloudIntegrationWrapper() (ElasticCloudIntegrationWrapper, error) {
+	var body ElasticCloudIntegrationWrapper
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromCreateIntegrationRequestTypeSpecificData4 overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided CreateIntegrationRequestTypeSpecificData4
-func (t *CreateIntegrationRequest_TypeSpecificData) FromCreateIntegrationRequestTypeSpecificData4(v CreateIntegrationRequestTypeSpecificData4) error {
+// FromElasticCloudIntegrationWrapper overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided ElasticCloudIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) FromElasticCloudIntegrationWrapper(v ElasticCloudIntegrationWrapper) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeCreateIntegrationRequestTypeSpecificData4 performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided CreateIntegrationRequestTypeSpecificData4
-func (t *CreateIntegrationRequest_TypeSpecificData) MergeCreateIntegrationRequestTypeSpecificData4(v CreateIntegrationRequestTypeSpecificData4) error {
+// MergeElasticCloudIntegrationWrapper performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided ElasticCloudIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) MergeElasticCloudIntegrationWrapper(v ElasticCloudIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInngestIntegrationWrapper returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a InngestIntegrationWrapper
+func (t CreateIntegrationRequest_TypeSpecificData) AsInngestIntegrationWrapper() (InngestIntegrationWrapper, error) {
+	var body InngestIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInngestIntegrationWrapper overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided InngestIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) FromInngestIntegrationWrapper(v InngestIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInngestIntegrationWrapper performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided InngestIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) MergeInngestIntegrationWrapper(v InngestIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsGrafanaDatasourceIntegrationWrapper returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a GrafanaDatasourceIntegrationWrapper
+func (t CreateIntegrationRequest_TypeSpecificData) AsGrafanaDatasourceIntegrationWrapper() (GrafanaDatasourceIntegrationWrapper, error) {
+	var body GrafanaDatasourceIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGrafanaDatasourceIntegrationWrapper overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided GrafanaDatasourceIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) FromGrafanaDatasourceIntegrationWrapper(v GrafanaDatasourceIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGrafanaDatasourceIntegrationWrapper performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided GrafanaDatasourceIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) MergeGrafanaDatasourceIntegrationWrapper(v GrafanaDatasourceIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRenderDatadogIntegrationWrapper returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a RenderDatadogIntegrationWrapper
+func (t CreateIntegrationRequest_TypeSpecificData) AsRenderDatadogIntegrationWrapper() (RenderDatadogIntegrationWrapper, error) {
+	var body RenderDatadogIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRenderDatadogIntegrationWrapper overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided RenderDatadogIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) FromRenderDatadogIntegrationWrapper(v RenderDatadogIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRenderDatadogIntegrationWrapper performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided RenderDatadogIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) MergeRenderDatadogIntegrationWrapper(v RenderDatadogIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRenderCollectorIntegrationWrapper returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a RenderCollectorIntegrationWrapper
+func (t CreateIntegrationRequest_TypeSpecificData) AsRenderCollectorIntegrationWrapper() (RenderCollectorIntegrationWrapper, error) {
+	var body RenderCollectorIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRenderCollectorIntegrationWrapper overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided RenderCollectorIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) FromRenderCollectorIntegrationWrapper(v RenderCollectorIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRenderCollectorIntegrationWrapper performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided RenderCollectorIntegrationWrapper
+func (t *CreateIntegrationRequest_TypeSpecificData) MergeRenderCollectorIntegrationWrapper(v RenderCollectorIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCreateIntegrationRequestTypeSpecificData10 returns the union data inside the CreateIntegrationRequest_TypeSpecificData as a CreateIntegrationRequestTypeSpecificData10
+func (t CreateIntegrationRequest_TypeSpecificData) AsCreateIntegrationRequestTypeSpecificData10() (CreateIntegrationRequestTypeSpecificData10, error) {
+	var body CreateIntegrationRequestTypeSpecificData10
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateIntegrationRequestTypeSpecificData10 overwrites any union data inside the CreateIntegrationRequest_TypeSpecificData as the provided CreateIntegrationRequestTypeSpecificData10
+func (t *CreateIntegrationRequest_TypeSpecificData) FromCreateIntegrationRequestTypeSpecificData10(v CreateIntegrationRequestTypeSpecificData10) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCreateIntegrationRequestTypeSpecificData10 performs a merge with any union data inside the CreateIntegrationRequest_TypeSpecificData, using the provided CreateIntegrationRequestTypeSpecificData10
+func (t *CreateIntegrationRequest_TypeSpecificData) MergeCreateIntegrationRequestTypeSpecificData10(v CreateIntegrationRequestTypeSpecificData10) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -4406,6 +6661,32 @@ func (t *Integration_TypeSpecificData) MergeAzureMetricsIntegrationWrapper(v Azu
 	return err
 }
 
+// AsGCPIntegration returns the union data inside the Integration_TypeSpecificData as a GCPIntegration
+func (t Integration_TypeSpecificData) AsGCPIntegration() (GCPIntegration, error) {
+	var body GCPIntegration
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGCPIntegration overwrites any union data inside the Integration_TypeSpecificData as the provided GCPIntegration
+func (t *Integration_TypeSpecificData) FromGCPIntegration(v GCPIntegration) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGCPIntegration performs a merge with any union data inside the Integration_TypeSpecificData, using the provided GCPIntegration
+func (t *Integration_TypeSpecificData) MergeGCPIntegration(v GCPIntegration) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCockroachDBCloudIntegrationWrapper returns the union data inside the Integration_TypeSpecificData as a CockroachDBCloudIntegrationWrapper
 func (t Integration_TypeSpecificData) AsCockroachDBCloudIntegrationWrapper() (CockroachDBCloudIntegrationWrapper, error) {
 	var body CockroachDBCloudIntegrationWrapper
@@ -4432,22 +6713,152 @@ func (t *Integration_TypeSpecificData) MergeCockroachDBCloudIntegrationWrapper(v
 	return err
 }
 
-// AsIntegrationTypeSpecificData4 returns the union data inside the Integration_TypeSpecificData as a IntegrationTypeSpecificData4
-func (t Integration_TypeSpecificData) AsIntegrationTypeSpecificData4() (IntegrationTypeSpecificData4, error) {
-	var body IntegrationTypeSpecificData4
+// AsElasticCloudIntegrationWrapper returns the union data inside the Integration_TypeSpecificData as a ElasticCloudIntegrationWrapper
+func (t Integration_TypeSpecificData) AsElasticCloudIntegrationWrapper() (ElasticCloudIntegrationWrapper, error) {
+	var body ElasticCloudIntegrationWrapper
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromIntegrationTypeSpecificData4 overwrites any union data inside the Integration_TypeSpecificData as the provided IntegrationTypeSpecificData4
-func (t *Integration_TypeSpecificData) FromIntegrationTypeSpecificData4(v IntegrationTypeSpecificData4) error {
+// FromElasticCloudIntegrationWrapper overwrites any union data inside the Integration_TypeSpecificData as the provided ElasticCloudIntegrationWrapper
+func (t *Integration_TypeSpecificData) FromElasticCloudIntegrationWrapper(v ElasticCloudIntegrationWrapper) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeIntegrationTypeSpecificData4 performs a merge with any union data inside the Integration_TypeSpecificData, using the provided IntegrationTypeSpecificData4
-func (t *Integration_TypeSpecificData) MergeIntegrationTypeSpecificData4(v IntegrationTypeSpecificData4) error {
+// MergeElasticCloudIntegrationWrapper performs a merge with any union data inside the Integration_TypeSpecificData, using the provided ElasticCloudIntegrationWrapper
+func (t *Integration_TypeSpecificData) MergeElasticCloudIntegrationWrapper(v ElasticCloudIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInngestIntegrationWrapper returns the union data inside the Integration_TypeSpecificData as a InngestIntegrationWrapper
+func (t Integration_TypeSpecificData) AsInngestIntegrationWrapper() (InngestIntegrationWrapper, error) {
+	var body InngestIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInngestIntegrationWrapper overwrites any union data inside the Integration_TypeSpecificData as the provided InngestIntegrationWrapper
+func (t *Integration_TypeSpecificData) FromInngestIntegrationWrapper(v InngestIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInngestIntegrationWrapper performs a merge with any union data inside the Integration_TypeSpecificData, using the provided InngestIntegrationWrapper
+func (t *Integration_TypeSpecificData) MergeInngestIntegrationWrapper(v InngestIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsGrafanaDatasourceIntegrationWrapper returns the union data inside the Integration_TypeSpecificData as a GrafanaDatasourceIntegrationWrapper
+func (t Integration_TypeSpecificData) AsGrafanaDatasourceIntegrationWrapper() (GrafanaDatasourceIntegrationWrapper, error) {
+	var body GrafanaDatasourceIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGrafanaDatasourceIntegrationWrapper overwrites any union data inside the Integration_TypeSpecificData as the provided GrafanaDatasourceIntegrationWrapper
+func (t *Integration_TypeSpecificData) FromGrafanaDatasourceIntegrationWrapper(v GrafanaDatasourceIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGrafanaDatasourceIntegrationWrapper performs a merge with any union data inside the Integration_TypeSpecificData, using the provided GrafanaDatasourceIntegrationWrapper
+func (t *Integration_TypeSpecificData) MergeGrafanaDatasourceIntegrationWrapper(v GrafanaDatasourceIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRenderDatadogIntegrationWrapper returns the union data inside the Integration_TypeSpecificData as a RenderDatadogIntegrationWrapper
+func (t Integration_TypeSpecificData) AsRenderDatadogIntegrationWrapper() (RenderDatadogIntegrationWrapper, error) {
+	var body RenderDatadogIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRenderDatadogIntegrationWrapper overwrites any union data inside the Integration_TypeSpecificData as the provided RenderDatadogIntegrationWrapper
+func (t *Integration_TypeSpecificData) FromRenderDatadogIntegrationWrapper(v RenderDatadogIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRenderDatadogIntegrationWrapper performs a merge with any union data inside the Integration_TypeSpecificData, using the provided RenderDatadogIntegrationWrapper
+func (t *Integration_TypeSpecificData) MergeRenderDatadogIntegrationWrapper(v RenderDatadogIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRenderCollectorIntegrationWrapper returns the union data inside the Integration_TypeSpecificData as a RenderCollectorIntegrationWrapper
+func (t Integration_TypeSpecificData) AsRenderCollectorIntegrationWrapper() (RenderCollectorIntegrationWrapper, error) {
+	var body RenderCollectorIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRenderCollectorIntegrationWrapper overwrites any union data inside the Integration_TypeSpecificData as the provided RenderCollectorIntegrationWrapper
+func (t *Integration_TypeSpecificData) FromRenderCollectorIntegrationWrapper(v RenderCollectorIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRenderCollectorIntegrationWrapper performs a merge with any union data inside the Integration_TypeSpecificData, using the provided RenderCollectorIntegrationWrapper
+func (t *Integration_TypeSpecificData) MergeRenderCollectorIntegrationWrapper(v RenderCollectorIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIntegrationTypeSpecificData10 returns the union data inside the Integration_TypeSpecificData as a IntegrationTypeSpecificData10
+func (t Integration_TypeSpecificData) AsIntegrationTypeSpecificData10() (IntegrationTypeSpecificData10, error) {
+	var body IntegrationTypeSpecificData10
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIntegrationTypeSpecificData10 overwrites any union data inside the Integration_TypeSpecificData as the provided IntegrationTypeSpecificData10
+func (t *Integration_TypeSpecificData) FromIntegrationTypeSpecificData10(v IntegrationTypeSpecificData10) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIntegrationTypeSpecificData10 performs a merge with any union data inside the Integration_TypeSpecificData, using the provided IntegrationTypeSpecificData10
+func (t *Integration_TypeSpecificData) MergeIntegrationTypeSpecificData10(v IntegrationTypeSpecificData10) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -4546,6 +6957,32 @@ func (t *PatchIntegration_TypeSpecificData) MergeAzureMetricsIntegrationWrapper(
 	return err
 }
 
+// AsGCPIntegration returns the union data inside the PatchIntegration_TypeSpecificData as a GCPIntegration
+func (t PatchIntegration_TypeSpecificData) AsGCPIntegration() (GCPIntegration, error) {
+	var body GCPIntegration
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGCPIntegration overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided GCPIntegration
+func (t *PatchIntegration_TypeSpecificData) FromGCPIntegration(v GCPIntegration) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGCPIntegration performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided GCPIntegration
+func (t *PatchIntegration_TypeSpecificData) MergeGCPIntegration(v GCPIntegration) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCockroachDBCloudIntegrationWrapper returns the union data inside the PatchIntegration_TypeSpecificData as a CockroachDBCloudIntegrationWrapper
 func (t PatchIntegration_TypeSpecificData) AsCockroachDBCloudIntegrationWrapper() (CockroachDBCloudIntegrationWrapper, error) {
 	var body CockroachDBCloudIntegrationWrapper
@@ -4572,22 +7009,152 @@ func (t *PatchIntegration_TypeSpecificData) MergeCockroachDBCloudIntegrationWrap
 	return err
 }
 
-// AsPatchIntegrationTypeSpecificData4 returns the union data inside the PatchIntegration_TypeSpecificData as a PatchIntegrationTypeSpecificData4
-func (t PatchIntegration_TypeSpecificData) AsPatchIntegrationTypeSpecificData4() (PatchIntegrationTypeSpecificData4, error) {
-	var body PatchIntegrationTypeSpecificData4
+// AsElasticCloudIntegrationWrapper returns the union data inside the PatchIntegration_TypeSpecificData as a ElasticCloudIntegrationWrapper
+func (t PatchIntegration_TypeSpecificData) AsElasticCloudIntegrationWrapper() (ElasticCloudIntegrationWrapper, error) {
+	var body ElasticCloudIntegrationWrapper
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromPatchIntegrationTypeSpecificData4 overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided PatchIntegrationTypeSpecificData4
-func (t *PatchIntegration_TypeSpecificData) FromPatchIntegrationTypeSpecificData4(v PatchIntegrationTypeSpecificData4) error {
+// FromElasticCloudIntegrationWrapper overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided ElasticCloudIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) FromElasticCloudIntegrationWrapper(v ElasticCloudIntegrationWrapper) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergePatchIntegrationTypeSpecificData4 performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided PatchIntegrationTypeSpecificData4
-func (t *PatchIntegration_TypeSpecificData) MergePatchIntegrationTypeSpecificData4(v PatchIntegrationTypeSpecificData4) error {
+// MergeElasticCloudIntegrationWrapper performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided ElasticCloudIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) MergeElasticCloudIntegrationWrapper(v ElasticCloudIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInngestIntegrationWrapper returns the union data inside the PatchIntegration_TypeSpecificData as a InngestIntegrationWrapper
+func (t PatchIntegration_TypeSpecificData) AsInngestIntegrationWrapper() (InngestIntegrationWrapper, error) {
+	var body InngestIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInngestIntegrationWrapper overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided InngestIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) FromInngestIntegrationWrapper(v InngestIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInngestIntegrationWrapper performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided InngestIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) MergeInngestIntegrationWrapper(v InngestIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsGrafanaDatasourceIntegrationWrapper returns the union data inside the PatchIntegration_TypeSpecificData as a GrafanaDatasourceIntegrationWrapper
+func (t PatchIntegration_TypeSpecificData) AsGrafanaDatasourceIntegrationWrapper() (GrafanaDatasourceIntegrationWrapper, error) {
+	var body GrafanaDatasourceIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGrafanaDatasourceIntegrationWrapper overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided GrafanaDatasourceIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) FromGrafanaDatasourceIntegrationWrapper(v GrafanaDatasourceIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGrafanaDatasourceIntegrationWrapper performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided GrafanaDatasourceIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) MergeGrafanaDatasourceIntegrationWrapper(v GrafanaDatasourceIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRenderDatadogIntegrationWrapper returns the union data inside the PatchIntegration_TypeSpecificData as a RenderDatadogIntegrationWrapper
+func (t PatchIntegration_TypeSpecificData) AsRenderDatadogIntegrationWrapper() (RenderDatadogIntegrationWrapper, error) {
+	var body RenderDatadogIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRenderDatadogIntegrationWrapper overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided RenderDatadogIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) FromRenderDatadogIntegrationWrapper(v RenderDatadogIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRenderDatadogIntegrationWrapper performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided RenderDatadogIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) MergeRenderDatadogIntegrationWrapper(v RenderDatadogIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRenderCollectorIntegrationWrapper returns the union data inside the PatchIntegration_TypeSpecificData as a RenderCollectorIntegrationWrapper
+func (t PatchIntegration_TypeSpecificData) AsRenderCollectorIntegrationWrapper() (RenderCollectorIntegrationWrapper, error) {
+	var body RenderCollectorIntegrationWrapper
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRenderCollectorIntegrationWrapper overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided RenderCollectorIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) FromRenderCollectorIntegrationWrapper(v RenderCollectorIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRenderCollectorIntegrationWrapper performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided RenderCollectorIntegrationWrapper
+func (t *PatchIntegration_TypeSpecificData) MergeRenderCollectorIntegrationWrapper(v RenderCollectorIntegrationWrapper) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPatchIntegrationTypeSpecificData10 returns the union data inside the PatchIntegration_TypeSpecificData as a PatchIntegrationTypeSpecificData10
+func (t PatchIntegration_TypeSpecificData) AsPatchIntegrationTypeSpecificData10() (PatchIntegrationTypeSpecificData10, error) {
+	var body PatchIntegrationTypeSpecificData10
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPatchIntegrationTypeSpecificData10 overwrites any union data inside the PatchIntegration_TypeSpecificData as the provided PatchIntegrationTypeSpecificData10
+func (t *PatchIntegration_TypeSpecificData) FromPatchIntegrationTypeSpecificData10(v PatchIntegrationTypeSpecificData10) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePatchIntegrationTypeSpecificData10 performs a merge with any union data inside the PatchIntegration_TypeSpecificData, using the provided PatchIntegrationTypeSpecificData10
+func (t *PatchIntegration_TypeSpecificData) MergePatchIntegrationTypeSpecificData10(v PatchIntegrationTypeSpecificData10) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err

@@ -119,6 +119,15 @@ func isIdempotent(method string) bool {
 	return idempotentMethods[method]
 }
 
+type safeRetryKey struct{}
+
+// WithSafeRetry marks the requests of ctx as safe to send again, whatever
+// their method. Use it only for a request that has an ID by which the server
+// finds an earlier attempt.
+func WithSafeRetry(ctx context.Context) context.Context {
+	return context.WithValue(ctx, safeRetryKey{}, true)
+}
+
 func newRetryTransport(base http.RoundTripper, maxRetries int) *retryTransport {
 	if base == nil {
 		base = http.DefaultTransport
@@ -140,12 +149,12 @@ func newRetryTransport(base http.RoundTripper, maxRetries int) *retryTransport {
 
 // RoundTrip executes the request, retrying transient failures. Only
 // idempotent methods (GET, HEAD, OPTIONS, PUT, DELETE) are retried; POST and
-// PATCH execute exactly once to avoid duplicating server-side side effects
+// PATCH execute exactly once, unless WithSafeRetry marks them, to avoid duplicating server-side side effects
 // (e.g. creating the same monitor twice when a 5xx is returned after the
 // resource was already persisted).
 func (t *retryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	// Non-idempotent methods bypass retry entirely.
-	if !isIdempotent(req.Method) {
+	if !isIdempotent(req.Method) && req.Context().Value(safeRetryKey{}) == nil {
 		return t.base.RoundTrip(req)
 	}
 
@@ -314,7 +323,10 @@ func NewAuthedHTTPClient(
 	}
 	return &http.Client{
 		Transport: &authTransport{
-			base:   newRetryTransport(http.DefaultTransport, maxRetries),
+			base: newRetryTransport(
+				NewClientHeadersTransport(http.DefaultTransport),
+				maxRetries,
+			),
 			editor: NewAuthRequestEditor(cfg),
 		},
 		Timeout: timeout,
@@ -345,8 +357,11 @@ func NewClient(cfg *config.Config, maxRetries int) (*Client, error) {
 		maxRetries = 0
 	}
 	httpClient := &http.Client{
-		Transport: &jsonFixTransport{base: newRetryTransport(http.DefaultTransport, maxRetries)},
-		Timeout:   60 * time.Second,
+		Transport: &jsonFixTransport{base: newRetryTransport(
+			NewClientHeadersTransport(http.DefaultTransport),
+			maxRetries,
+		)},
+		Timeout: 60 * time.Second,
 	}
 
 	gen, err := client.NewClientWithResponses(
@@ -384,7 +399,7 @@ func BuildOAuthTokenSource(cfg *config.Config) oauth2.TokenSource {
 	oauthCfg := &oauth2.Config{
 		ClientID: cfg.OAuthClientID,
 		Endpoint: oauth2.Endpoint{
-			TokenURL:  strings.TrimRight(cfg.OAuthAuthServer, "/") + "/oauth/token",
+			TokenURL:  cfg.TokenURL(),
 			AuthStyle: oauth2.AuthStyleInParams,
 		},
 	}

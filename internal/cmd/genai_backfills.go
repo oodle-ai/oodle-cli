@@ -102,18 +102,33 @@ func printBackfill(cmd *cobra.Command, r *client.BackfillRun) error {
 }
 
 func newGenAIBackfillsListCmd() *cobra.Command {
-	return &cobra.Command{
+	var (
+		startStr, endStr string
+		statuses         []string
+	)
+	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List backfill runs",
 		Long: `List the backfill runs of the instance, with their status.
 
+--start, --end and --status select the runs on the server, before
+the server's limit on the number of runs, so an old run is found
+even when many newer runs exist.
+
 For table output, the number of active runs and the limit of
 runs at the same time go to standard error. -o json and -o yaml
-print them as "active" and "maxConcurrent".`,
+print them as "active" and "maxConcurrent", and the runs in each
+status as "statusCounts".`,
+		Example: `  oodle genai backfills list --start -7d
+  oodle genai backfills list --status failed,cancelled`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			params, err := backfillListParams(startStr, endStr, statuses)
+			if err != nil {
+				return err
+			}
 			resp, err := getClient(cmd).Inner.ListGenaiBackfillsWithResponse(
-				cmd.Context(), getInstance(cmd),
+				cmd.Context(), getInstance(cmd), params,
 			)
 			if err != nil {
 				return fmt.Errorf("API request failed: %w", err)
@@ -142,6 +157,49 @@ print them as "active" and "maxConcurrent".`,
 			return nil
 		},
 	}
+	f := cmd.Flags()
+	f.StringVar(&startStr, "start", "", "List runs created at or after this time (e.g. -7d, RFC3339, or epoch s/ms/µs/ns)")
+	f.StringVar(&endStr, "end", "", "List runs created at or before this time (default now)")
+	f.StringSliceVar(&statuses, "status", nil, "List runs in these states: pending, running, completed, failed, cancelled (repeatable or comma-separated)")
+	return cmd
+}
+
+// backfillListParams turns the list flags into query params. The
+// server takes RFC3339 times, so a relative or epoch value is
+// resolved here.
+func backfillListParams(
+	startStr, endStr string, statuses []string,
+) (*client.ListGenaiBackfillsParams, error) {
+	params := &client.ListGenaiBackfillsParams{}
+	toRFC3339 := func(flag, v string) (*string, error) {
+		if v == "" {
+			return nil, nil
+		}
+		us, err := parseTimeFlag(v)
+		if err != nil {
+			return nil, fmt.Errorf("--%s: %w", flag, err)
+		}
+		t := time.UnixMicro(us).UTC().Format(time.RFC3339)
+		return &t, nil
+	}
+	var err error
+	if params.Start, err = toRFC3339("start", startStr); err != nil {
+		return nil, err
+	}
+	if params.End, err = toRFC3339("end", endStr); err != nil {
+		return nil, err
+	}
+	var kept []string
+	for _, s := range statuses {
+		if s = strings.TrimSpace(s); s != "" {
+			kept = append(kept, strings.ToLower(s))
+		}
+	}
+	if len(kept) > 0 {
+		joined := strings.Join(kept, ",")
+		params.Status = &joined
+	}
+	return params, nil
 }
 
 func newGenAIBackfillsGetCmd() *cobra.Command {
