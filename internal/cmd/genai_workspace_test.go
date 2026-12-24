@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/spf13/cobra"
 	"gopkg.in/yaml.v3"
@@ -430,6 +431,17 @@ func TestTemplatesTestSendsOnlyChangedLibraries(t *testing.T) {
 	}
 }
 
+func TestTemplatesTestRejectsWideTraceSearch(t *testing.T) {
+	f := newFakeOodle(t)
+	srv := f.server()
+	defer srv.Close()
+	dir := pullInto(t, srv.URL, "new")
+	_, err := runWS(t, srv.URL, newGenAITemplatesTestCmd(), dir, "--trace", "t1", "--start", "-4d")
+	if err == nil || !strings.Contains(err.Error(), "3 days") {
+		t.Fatalf("want the 3-day limit error, got %v", err)
+	}
+}
+
 func TestTemplatesTestTraceUsesTheRootSpanAndFails(t *testing.T) {
 	f := newFakeOodle(t)
 	f.runReply = `{"error":{"code":"BLOCKED_IMPORT","message":"module 'os' is not allowed"},"logs":""}`
@@ -448,6 +460,10 @@ func TestTemplatesTestTraceUsesTheRootSpanAndFails(t *testing.T) {
 	sent := f.body("POST eval-templates/test/test-run")
 	if sent["spanId"] != "root" || sent["startTimeUs"] == nil {
 		t.Errorf("body = %v, want the root span and a window", sent)
+	}
+	start, end := sent["startTimeUs"].(float64), sent["endTimeUs"].(float64)
+	if int64(end-start) != (72 * time.Hour).Microseconds() {
+		t.Errorf("default trace window = %v microseconds, want 3 days", end-start)
 	}
 	if _, ok := sent["libraries"]; ok {
 		t.Errorf("sent libraries that did not change: %v", sent["libraries"])

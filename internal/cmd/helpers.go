@@ -212,13 +212,13 @@ func unmarshalYAMLAsJSON(data []byte, v any) error {
 // See parseTimeFlagMs for the millisecond-precision variant used by
 // endpoints that expect epoch ms (e.g. metrics).
 func parseTimeFlag(value string) (int64, error) {
-	return parseTimeFlagAs(value, "microseconds", time.Time.UnixMicro)
+	return parseTimeFlagAs(value, time.Now(), "microseconds", time.Time.UnixMicro)
 }
 
 // parseTimeFlagMs is like parseTimeFlag but returns epoch milliseconds.
 // Use this for endpoints (e.g. metrics) that expect millisecond timestamps.
 func parseTimeFlagMs(value string) (int64, error) {
-	return parseTimeFlagAs(value, "milliseconds", time.Time.UnixMilli)
+	return parseTimeFlagAs(value, time.Now(), "milliseconds", time.Time.UnixMilli)
 }
 
 // parseTimeFlagSec is like parseTimeFlag but returns whole epoch seconds.
@@ -226,7 +226,7 @@ func parseTimeFlagMs(value string) (int64, error) {
 // integral second timestamps. This differs from parseTimeFlagSeconds, which
 // returns a float64 for the Prometheus API's sub-second precision.
 func parseTimeFlagSec(value string) (int64, error) {
-	return parseTimeFlagAs(value, "seconds", time.Time.Unix)
+	return parseTimeFlagAs(value, time.Now(), "seconds", time.Time.Unix)
 }
 
 // parseTimeFlagAs is the shared core for parseTimeFlag and parseTimeFlagMs.
@@ -235,18 +235,18 @@ func parseTimeFlagSec(value string) (int64, error) {
 // (e.g. time.Time.UnixMicro). An integer literal is converted to the
 // requested unit by its magnitude (see epochToUnit), so a value that is
 // already in that unit does not change.
-func parseTimeFlagAs(value, unitName string, toEpoch func(time.Time) int64) (int64, error) {
+func parseTimeFlagAs(value string, now time.Time, unitName string, toEpoch func(time.Time) int64) (int64, error) {
 	v := strings.TrimSpace(value)
 	if v == "" {
 		return 0, fmt.Errorf("empty time value")
 	}
 	if strings.EqualFold(v, "now") {
-		return toEpoch(time.Now()), nil
+		return toEpoch(now), nil
 	}
 	// Relative duration. Allow leading +/-; map "d" suffix to hours.
 	if v[0] == '+' || v[0] == '-' {
 		if dur, err := parseRelativeDuration(v); err == nil {
-			return toEpoch(time.Now().Add(dur)), nil
+			return toEpoch(now.Add(dur)), nil
 		}
 		// Fall through to int parsing in case it's a negative epoch (rare).
 	}

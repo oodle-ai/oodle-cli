@@ -74,8 +74,9 @@ ctx.scores, by evaluator name:
     - {name: Helpfulness, value: 0.8, data_type: NUMERIC}
 
 --start and --end set the time window to find the span in (the
-server default is the last 24 hours; --trace uses the last 7
-days). The command exits with an error when the code fails.`,
+server default is the last 24 hours; --trace uses the last 3
+days). The maximum range is 3 days. The command exits with an
+error when the code fails.`,
 		Args: exactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ws, err := loadWorkspace(args[0])
@@ -132,7 +133,7 @@ days). The command exits with an error when the code fails.`,
 				}
 				body["scores"] = v
 			}
-			if err := setWindow(body, startStr, endStr); err != nil {
+			if err := setWindow(body, startStr, endStr, trace != ""); err != nil {
 				return err
 			}
 
@@ -144,11 +145,6 @@ days). The command exits with an error when the code fails.`,
 				}
 				body["traceId"], body["spanId"] = traceID, spanID
 			case trace != "":
-				if startStr == "" {
-					if err := setWindow(body, "-7d", endStr); err != nil {
-						return err
-					}
-				}
 				spanID, err := rootSpanID(cmd, trace, body)
 				if err != nil {
 					return err
@@ -216,25 +212,30 @@ days). The command exits with an error when the code fails.`,
 
 // setWindow puts the span search window in the body, in epoch
 // microseconds.
-func setWindow(body map[string]any, startStr, endStr string) error {
-	if startStr == "" && endStr == "" {
+func setWindow(body map[string]any, startStr, endStr string, byTrace bool) error {
+	if !byTrace && startStr == "" && endStr == "" {
 		return nil
 	}
-	end := time.Now().UnixMicro()
-	if endStr != "" {
-		v, err := parseTimeFlag(endStr)
+	if endStr == "" {
+		endStr = defaultEndValue
+	}
+	var start, end int64
+	var err error
+	if startStr == "" {
+		end, err = parseTimeFlag(endStr)
 		if err != nil {
 			return fmt.Errorf("--end: %w", err)
 		}
-		end = v
-	}
-	start := end - (24 * time.Hour).Microseconds()
-	if startStr != "" {
-		v, err := parseTimeFlag(startStr)
-		if err != nil {
-			return fmt.Errorf("--start: %w", err)
+		lookback := 24 * time.Hour
+		if byTrace {
+			lookback = maxTraceRange
 		}
-		start = v
+		start = end - lookback.Microseconds()
+	} else {
+		start, end, err = parseTraceRange(startStr, endStr)
+		if err != nil {
+			return err
+		}
 	}
 	body["startTimeUs"], body["endTimeUs"] = start, end
 	return nil
