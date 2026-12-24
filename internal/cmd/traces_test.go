@@ -144,3 +144,37 @@ func TestTracesTable(t *testing.T) {
 		})
 	}
 }
+
+func TestTraceCommandsRejectWideRangesBeforeRequest(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		cmd  *cobra.Command
+		args []string
+	}{
+		{"list", newTracesListCmd(), []string{"--start", "1700000000", "--end", "1700259200000001"}},
+		{"get", newTracesGetCmd(), []string{"t1", "--start", "-7d", "--end", "now"}},
+		{"labels", newTracesLabelsCmd(), []string{"--start", "-4d"}},
+		{"values", newTracesLabelValuesCmd(), []string{"service.name", "--start", "-5d", "--end", "-1d"}},
+		{"search", newTraceQLSearchCmd(), []string{"{}", "--start", "-4d"}},
+		{"metrics", newTraceQLMetricsCmd(), []string{"{} | rate()", "--start", "-4d"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			srv, _, path := logMetricsServer(t, `{}`)
+			_, err := runLogMetricsCmd(t, srv.URL, tt.cmd, output.FormatJSON, tt.args...)
+			if err == nil || !strings.Contains(err.Error(), "3 days") {
+				t.Fatalf("want the 3-day limit error, got %v", err)
+			}
+			if *path != "" {
+				t.Errorf("unexpected request: %s", *path)
+			}
+		})
+	}
+}
+
+func TestTraceRangeAcceptsThreeDays(t *testing.T) {
+	srv, _, _ := logMetricsServer(t, testTracesBody)
+	_, err := runLogMetricsCmd(t, srv.URL, newTracesListCmd(), output.FormatJSON, "--start", "-3d", "--end", "now")
+	if err != nil {
+		t.Fatal(err)
+	}
+}

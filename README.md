@@ -646,7 +646,9 @@ oodle traces get <trace_id> --start -1h --end now -o json
 oodle traces label-values resource::service.name --start -1h
 ```
 
-`list` and `get` need `--start` and `--end`.
+`list` and `get` need `--start` and `--end`. Each trace query, including
+TraceQL search and metrics, can cover at most 3 days. For a longer
+period, use separate windows of 3 days or less.
 
 Trace label names have a scope prefix, for example
 `resource::service.name` or `span::http.method`. If you give a
