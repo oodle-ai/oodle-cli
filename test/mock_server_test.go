@@ -834,6 +834,26 @@ func TestMock_MetricsQuery_WithTime(t *testing.T) {
 	}
 }
 
+func TestMock_MetricsQuery_NonFiniteTimes(t *testing.T) {
+	for _, tc := range []struct{ command, flag, value string }{
+		{"query", "--time", "NaN"},
+		{"query-range", "--start", "-Inf"},
+		{"query-range", "--end", "+Inf"},
+	} {
+		t.Run(tc.flag, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				t.Errorf("unexpected request for invalid timestamp: %s", r.URL)
+			}))
+			defer srv.Close()
+
+			_, stderr, code := runMock(t, srv.URL, "metrics", tc.command, "--query", "up", tc.flag, tc.value)
+			if code == 0 || !strings.Contains(stderr, tc.flag+": invalid time") {
+				t.Fatalf("expected a validation error for %s, got exit %d and stderr %q", tc.flag, code, stderr)
+			}
+		})
+	}
+}
+
 func TestMock_MetricsQuery_MissingQuery(t *testing.T) {
 	srv := jsonSrv(`{}`, 200)
 	defer srv.Close()
