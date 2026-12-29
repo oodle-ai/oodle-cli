@@ -1817,6 +1817,19 @@ components:
             Value carries NUMERIC and BOOLEAN scores; StringValue
             carries CATEGORICAL ones.
           nullable: true
+    CreateVirtualMetricRequest:
+      type: object
+      description: CreateVirtualMetricRequest is the body of a create request.
+      required:
+        - metric_name
+        - csv
+      properties:
+        csv:
+          type: string
+        description:
+          type: string
+        metric_name:
+          type: string
     CreateWebhookRequest:
       type: object
       description: |-
@@ -7889,6 +7902,18 @@ components:
             type: string
         user_id:
           type: string
+    UpdateVirtualMetricRequest:
+      type: object
+      description: |-
+        UpdateVirtualMetricRequest is the body of an update request. The name of
+        a metric cannot change, because queries use it.
+      required:
+        - csv
+      properties:
+        csv:
+          type: string
+        description:
+          type: string
     UpdateWebhookRequest:
       type: object
       description: |-
@@ -8202,6 +8227,38 @@ components:
           type: boolean
         state_message:
           type: string
+    VirtualMetric:
+      type: object
+      description: |-
+        VirtualMetric is a metric whose series come from the rows of a CSV. Each
+        column is a label, and each row is a series with the value 1.
+      required:
+        - metric_name
+        - description
+        - columns
+        - series_count
+        - created_at_epoch_ms
+        - updated_at_epoch_ms
+      properties:
+        columns:
+          type: array
+          description: Columns are the label names, in the order of the CSV header.
+          nullable: true
+          items:
+            type: string
+        created_at_epoch_ms:
+          type: integer
+        csv:
+          type: string
+          description: CSV is empty in a list.
+        description:
+          type: string
+        metric_name:
+          type: string
+        series_count:
+          type: integer
+        updated_at_epoch_ms:
+          type: integer
     Webhook:
       type: object
       description: |-
@@ -20163,6 +20220,261 @@ paths:
               schema:
                 $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
         "403":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/virtual-metrics:
+    get:
+      tags:
+        - Virtual Metrics
+      summary: List virtual metrics, without their CSV
+      operationId: listVirtualMetrics
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VirtualMetric'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+    post:
+      tags:
+        - Virtual Metrics
+      summary: Create a virtual metric from a CSV
+      operationId: createVirtualMetric
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVirtualMetricRequest'
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VirtualMetric'
+        "400":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "409":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/virtual-metrics/{metric_name}:
+    delete:
+      tags:
+        - Virtual Metrics
+      summary: Delete a virtual metric
+      operationId: deleteVirtualMetric
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+        - name: metric_name
+          in: path
+          description: Name of the virtual metric.
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+    get:
+      tags:
+        - Virtual Metrics
+      summary: Get a virtual metric and its CSV
+      operationId: getVirtualMetric
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+        - name: metric_name
+          in: path
+          description: Name of the virtual metric.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VirtualMetric'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+    put:
+      tags:
+        - Virtual Metrics
+      summary: Replace the description and the CSV of a virtual metric
+      operationId: updateVirtualMetric
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+        - name: metric_name
+          in: path
+          description: Name of the virtual metric.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateVirtualMetricRequest'
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VirtualMetric'
+        "400":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "409":
           description: ""
           content:
             application/json:

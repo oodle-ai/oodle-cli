@@ -465,6 +465,37 @@ Aliases: `dr`, `drop-rule`.
 oodle drop-rules list
 ```
 
+### Virtual Metrics — `oodle virtual-metrics`
+
+Aliases: `vm`, `virtual-metric`. A virtual metric turns a CSV into a metric
+that PromQL can read. The header has the label names, and each row is a series
+with the value 1.
+
+| Subcommand                   | Description                                                      |
+|------------------------------|------------------------------------------------------------------|
+| `list`                       | List virtual metrics, without their CSV                          |
+| `get <name>`                 | Get a virtual metric (`--csv` prints only the CSV)               |
+| `create <name> --csv <file>` | Create a virtual metric (`--description`)                        |
+| `update <name>`              | Change the CSV (`--csv`) or the description (`--description`)    |
+| `delete <name>`              | Delete a virtual metric                                          |
+
+Use `--csv -` to read the CSV from standard input. A new CSV replaces the
+stored one. To change one row, get the CSV, edit it, and send it back:
+
+```bash
+oodle virtual-metrics create warehouse_team_info --csv warehouses.csv
+oodle vm get warehouse_team_info --csv > warehouses.csv
+oodle vm update warehouse_team_info --csv warehouses.csv
+```
+
+Join the metric with your other metrics to add its labels to them:
+
+```bash
+oodle metrics query --query 'sum by (team) (
+  warehouse_cost * on (warehouse) group_left (team) warehouse_team_info
+)'
+```
+
 ### Recording Rules — `oodle recording-rules`
 
 Aliases: `rr`, `recording-rule`. A recording rule evaluates a PromQL

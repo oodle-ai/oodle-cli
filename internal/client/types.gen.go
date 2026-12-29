@@ -1354,6 +1354,13 @@ type CreateScoreRequest struct {
 	Value *float32 `json:"value,omitempty"`
 }
 
+// CreateVirtualMetricRequest CreateVirtualMetricRequest is the body of a create request.
+type CreateVirtualMetricRequest struct {
+	Csv         string  `json:"csv"`
+	Description *string `json:"description,omitempty"`
+	MetricName  string  `json:"metric_name"`
+}
+
 // CreateWebhookRequest CreateWebhookRequest stores an experiment target the
 // customer hosts. An experiment run against it posts every
 // dataset item to the URL and scores the reply. Headers are
@@ -4996,6 +5003,13 @@ type UpdateUserRequest struct {
 	UserId string    `json:"user_id"`
 }
 
+// UpdateVirtualMetricRequest UpdateVirtualMetricRequest is the body of an update request. The name of
+// a metric cannot change, because queries use it.
+type UpdateVirtualMetricRequest struct {
+	Csv         string  `json:"csv"`
+	Description *string `json:"description,omitempty"`
+}
+
 // UpdateWebhookRequest UpdateWebhookRequest patches a webhook. A nil headers map
 // keeps the stored headers; an empty one clears them; a value
 // equal to WebhookSecretMask keeps that one header's stored
@@ -5175,6 +5189,21 @@ type VictorOpsConfig struct {
 	RoutingKey     *string     `json:"routing_key,omitempty"`
 	SendResolved   bool        `json:"send_resolved"`
 	StateMessage   *string     `json:"state_message,omitempty"`
+}
+
+// VirtualMetric VirtualMetric is a metric whose series come from the rows of a CSV. Each
+// column is a label, and each row is a series with the value 1.
+type VirtualMetric struct {
+	// Columns Columns are the label names, in the order of the CSV header.
+	Columns          *[]string `json:"columns"`
+	CreatedAtEpochMs int       `json:"created_at_epoch_ms"`
+
+	// Csv CSV is empty in a list.
+	Csv              *string `json:"csv,omitempty"`
+	Description      string  `json:"description"`
+	MetricName       string  `json:"metric_name"`
+	SeriesCount      int     `json:"series_count"`
+	UpdatedAtEpochMs int     `json:"updated_at_epoch_ms"`
 }
 
 // Webhook Webhook is an experiment target the customer hosts. An
@@ -6224,6 +6253,12 @@ type CreateInvitationsJSONRequestBody = SendInvitationRequest
 
 // CreateBulkJSONRequestBody defines body for CreateBulk for application/json ContentType.
 type CreateBulkJSONRequestBody = BulkSendInvitationRequest
+
+// CreateVirtualMetricJSONRequestBody defines body for CreateVirtualMetric for application/json ContentType.
+type CreateVirtualMetricJSONRequestBody = CreateVirtualMetricRequest
+
+// UpdateVirtualMetricJSONRequestBody defines body for UpdateVirtualMetric for application/json ContentType.
+type UpdateVirtualMetricJSONRequestBody = UpdateVirtualMetricRequest
 
 // AsCodeEvalTestRunResponseError0 returns the union data inside the CodeEvalTestRunResponse_Error as a CodeEvalTestRunResponseError0
 func (t CodeEvalTestRunResponse_Error) AsCodeEvalTestRunResponseError0() (CodeEvalTestRunResponseError0, error) {
