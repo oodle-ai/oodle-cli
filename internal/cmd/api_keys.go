@@ -95,20 +95,23 @@ func newApiKeysCreateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "create",
 		Short: "Create an API key",
-		Args:  cobra.NoArgs,
+		Example: `  # A key for a collector
+  oodle api-keys create --name collector --scopes "" --roles DataIngestion`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := getClient(cmd)
 			instance := getInstance(cmd)
 			format := getOutputFormat(cmd)
 
 			scopes := splitAndTrim(scopesFlag)
+			roles := splitAndTrim(rolesFlag)
+			if len(roles) == 0 {
+				return fmt.Errorf("--roles must name at least one role")
+			}
 			body := client.CreateApiKeysJSONRequestBody{
 				Name:   name,
 				Scopes: &scopes,
-			}
-			if cmd.Flags().Changed("roles") {
-				roles := splitAndTrim(rolesFlag)
-				body.Roles = &roles
+				Roles:  &roles,
 			}
 
 			resp, err := c.Inner.CreateApiKeysWithResponse(cmd.Context(), instance, body)
@@ -126,9 +129,10 @@ func newApiKeysCreateCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&name, "name", "", "Name of the API key (required)")
 	cmd.Flags().StringVar(&scopesFlag, "scopes", "", "Comma-separated list of scopes (required)")
-	cmd.Flags().StringVar(&rolesFlag, "roles", "", "Comma-separated list of roles")
+	cmd.Flags().StringVar(&rolesFlag, "roles", "", "Comma-separated list of roles: Admin, Editor, Viewer, DataIngestion, RUM, BillingUsage (required). RUM must be the only role")
 	_ = cmd.MarkFlagRequired("name")
 	_ = cmd.MarkFlagRequired("scopes")
+	_ = cmd.MarkFlagRequired("roles")
 	return cmd
 }
 

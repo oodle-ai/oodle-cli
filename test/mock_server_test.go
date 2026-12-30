@@ -530,6 +530,36 @@ func TestMock_ApiKeysList(t *testing.T) {
 	assertValidJSONMock(t, stdout)
 }
 
+func TestMock_ApiKeysCreate_NeedsARole(t *testing.T) {
+	var bodies []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		bodies = append(bodies, string(b))
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"name":"collector","id":"key-001"}`)
+	}))
+	defer srv.Close()
+
+	create := []string{"api-keys", "create", "--name", "collector", "--scopes", ""}
+	for _, roles := range [][]string{nil, {"--roles", ""}, {"--roles", " , "}} {
+		_, stderr, code := runMock(t, srv.URL, append(create[:len(create):len(create)], roles...)...)
+		if code == 0 || !strings.Contains(stderr, "roles") {
+			t.Errorf("%q: expected an error about roles, got exit %d: %s", roles, code, stderr)
+		}
+	}
+	if len(bodies) != 0 {
+		t.Fatalf("expected no request without a role, got %q", bodies)
+	}
+
+	_, stderr, code := runMock(t, srv.URL, append(create, "--roles", "Viewer, DataIngestion", "-o", "json")...)
+	if code != 0 {
+		t.Fatalf("expected exit 0, got %d\nstderr: %s", code, stderr)
+	}
+	if len(bodies) != 1 || !strings.Contains(bodies[0], `"roles":["Viewer","DataIngestion"]`) {
+		t.Errorf("expected both roles in one request, got %q", bodies)
+	}
+}
+
 func TestMock_UsersList(t *testing.T) {
 	// ListUsersResponse is a struct with a "users" field, not a plain array.
 	srv := jsonSrv(`{"users":[{"email":"user@example.com","user_id":"user-001"}]}`, 200)
