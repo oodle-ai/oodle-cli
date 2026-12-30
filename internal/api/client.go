@@ -122,8 +122,8 @@ func isIdempotent(method string) bool {
 type safeRetryKey struct{}
 
 // WithSafeRetry marks the requests of ctx as safe to send again, whatever
-// their method. Use it only for a request that has an ID by which the server
-// finds an earlier attempt.
+// their method. Use it only for a request that changes nothing, or that has an
+// ID by which the server finds an earlier attempt.
 func WithSafeRetry(ctx context.Context) context.Context {
 	return context.WithValue(ctx, safeRetryKey{}, true)
 }

@@ -820,6 +820,11 @@ type ClientInterface interface {
 	// ListTraces request
 	ListTraces(ctx context.Context, instance string, params *ListTracesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// BatchGetTracesWithBody request with any body
+	BatchGetTracesWithBody(ctx context.Context, instance string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	BatchGetTraces(ctx context.Context, instance string, body BatchGetTracesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetTracesById request
 	GetTracesById(ctx context.Context, instance string, traceId string, params *GetTracesByIdParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -4078,6 +4083,30 @@ func (c *Client) ListTraceQLTagValues(ctx context.Context, instance string, tagN
 
 func (c *Client) ListTraces(ctx context.Context, instance string, params *ListTracesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListTracesRequest(c.Server, instance, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BatchGetTracesWithBody(ctx context.Context, instance string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBatchGetTracesRequestWithBody(c.Server, instance, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BatchGetTraces(ctx context.Context, instance string, body BatchGetTracesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBatchGetTracesRequest(c.Server, instance, body)
 	if err != nil {
 		return nil, err
 	}
@@ -15040,6 +15069,53 @@ func NewListTracesRequest(server string, instance string, params *ListTracesPara
 	return req, nil
 }
 
+// NewBatchGetTracesRequest calls the generic BatchGetTraces builder with application/json body
+func NewBatchGetTracesRequest(server string, instance string, body BatchGetTracesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewBatchGetTracesRequestWithBody(server, instance, "application/json", bodyReader)
+}
+
+// NewBatchGetTracesRequestWithBody generates requests for BatchGetTraces with any type of body
+func NewBatchGetTracesRequestWithBody(server string, instance string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "instance", instance, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/api/instance/%s/traces/traces/batch_get", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetTracesByIdRequest generates requests for GetTracesById
 func NewGetTracesByIdRequest(server string, instance string, traceId string, params *GetTracesByIdParams) (*http.Request, error) {
 	var err error
@@ -16549,6 +16625,11 @@ type ClientWithResponsesInterface interface {
 
 	// ListTracesWithResponse request
 	ListTracesWithResponse(ctx context.Context, instance string, params *ListTracesParams, reqEditors ...RequestEditorFn) (*ListTracesResponse, error)
+
+	// BatchGetTracesWithBodyWithResponse request with any body
+	BatchGetTracesWithBodyWithResponse(ctx context.Context, instance string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BatchGetTracesResponse, error)
+
+	BatchGetTracesWithResponse(ctx context.Context, instance string, body BatchGetTracesJSONRequestBody, reqEditors ...RequestEditorFn) (*BatchGetTracesResponse, error)
 
 	// GetTracesByIdWithResponse request
 	GetTracesByIdWithResponse(ctx context.Context, instance string, traceId string, params *GetTracesByIdParams, reqEditors ...RequestEditorFn) (*GetTracesByIdResponse, error)
@@ -21756,6 +21837,33 @@ func (r ListTracesResponse) StatusCode() int {
 	return 0
 }
 
+type BatchGetTracesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TracesBatchResponse
+	JSON400      *OodleUtilHttputilsModelsErrors
+	JSON401      *OodleUtilHttputilsModelsErrors
+	JSON429      *OodleUtilHttputilsModelsErrors
+	JSON500      *OodleUtilHttputilsModelsErrors
+	JSONDefault  *OodleUtilHttputilsModelsErrors
+}
+
+// Status returns HTTPResponse.Status
+func (r BatchGetTracesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BatchGetTracesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type GetTracesByIdResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -24529,6 +24637,23 @@ func (c *ClientWithResponses) ListTracesWithResponse(ctx context.Context, instan
 		return nil, err
 	}
 	return ParseListTracesResponse(rsp)
+}
+
+// BatchGetTracesWithBodyWithResponse request with arbitrary body returning *BatchGetTracesResponse
+func (c *ClientWithResponses) BatchGetTracesWithBodyWithResponse(ctx context.Context, instance string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BatchGetTracesResponse, error) {
+	rsp, err := c.BatchGetTracesWithBody(ctx, instance, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBatchGetTracesResponse(rsp)
+}
+
+func (c *ClientWithResponses) BatchGetTracesWithResponse(ctx context.Context, instance string, body BatchGetTracesJSONRequestBody, reqEditors ...RequestEditorFn) (*BatchGetTracesResponse, error) {
+	rsp, err := c.BatchGetTraces(ctx, instance, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBatchGetTracesResponse(rsp)
 }
 
 // GetTracesByIdWithResponse request returning *GetTracesByIdResponse
@@ -35484,6 +35609,67 @@ func ParseListTracesResponse(rsp *http.Response) (*ListTracesResponse, error) {
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest OodleUtilHttputilsModelsErrors
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest OodleUtilHttputilsModelsErrors
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseBatchGetTracesResponse parses an HTTP response from a BatchGetTracesWithResponse call
+func ParseBatchGetTracesResponse(rsp *http.Response) (*BatchGetTracesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BatchGetTracesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TracesBatchResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest OodleUtilHttputilsModelsErrors
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest OodleUtilHttputilsModelsErrors
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest OodleUtilHttputilsModelsErrors
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest OodleUtilHttputilsModelsErrors

@@ -4760,6 +4760,47 @@ type TraceSpanTag_Value struct {
 	union json.RawMessage
 }
 
+// TracesBatchRequest TracesBatchRequest asks for many traces by ID in one request.
+type TracesBatchRequest struct {
+	// End End of the time range in epoch microseconds. An ID without a
+	// start time needs it.
+	End *int64 `json:"end,omitempty"`
+
+	// OmitLarge OmitLarge leaves out large tag values, such as the messages of
+	// an LLM call. Each span names the tags that it leaves out.
+	OmitLarge *bool `json:"omitLarge,omitempty"`
+
+	// Start Start of the time range in epoch microseconds. An ID without a
+	// start time needs it.
+	Start *int64 `json:"start,omitempty"`
+
+	// TraceIDs TraceIDs are the traces to read, in one of the two forms that
+	// the single read accepts: the ID, or the ID and the start time as
+	// a trace list returns it (`<id>:<epoch seconds in hex>`). The
+	// second form is faster. A repeated ID is read one time.
+	TraceIDs *[]string `json:"traceIDs"`
+}
+
+// TracesBatchResponse TracesBatchResponse holds one result for each different trace ID
+// of the request, in the order of the request.
+type TracesBatchResponse struct {
+	Results *[]TracesBatchResult `json:"results"`
+}
+
+// TracesBatchResult TracesBatchResult is the answer for one trace ID.
+type TracesBatchResult struct {
+	// Error Error says why the trace is not in the response.
+	Error    *string         `json:"error,omitempty"`
+	Response *TracesResponse `json:"response,omitempty"`
+
+	// Status Status is one of found, not_found, invalid, too_large, deferred
+	// or error. Send the deferred IDs again in a new request.
+	Status string `json:"status"`
+
+	// TraceID TraceID is the ID as the request sent it.
+	TraceID string `json:"traceID"`
+}
+
 // TracesResponse defines model for TracesResponse.
 type TracesResponse struct {
 	// Contents Contents is the table as a response carries it.
@@ -6241,6 +6282,9 @@ type UpdateTraceSamplingRulesByIdJSONRequestBody = SamplingRuleRequest
 
 // SetTraceSamplingRuleEnabledJSONRequestBody defines body for SetTraceSamplingRuleEnabled for application/json ContentType.
 type SetTraceSamplingRuleEnabledJSONRequestBody = SetSamplingRuleEnabledRequest
+
+// BatchGetTracesJSONRequestBody defines body for BatchGetTraces for application/json ContentType.
+type BatchGetTracesJSONRequestBody = TracesBatchRequest
 
 // DeleteUsersJSONRequestBody defines body for DeleteUsers for application/json ContentType.
 type DeleteUsersJSONRequestBody = DeleteUserRequest

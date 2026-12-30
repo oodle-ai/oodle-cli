@@ -7487,6 +7487,72 @@ components:
           description: |-
             Value carries the tag's data. Its concrete JSON type (string,
             integer, number, or boolean) is declared by the sibling Type field.
+    TracesBatchRequest:
+      type: object
+      description: TracesBatchRequest asks for many traces by ID in one request.
+      required:
+        - traceIDs
+      properties:
+        end:
+          type: integer
+          format: int64
+          description: |-
+            End of the time range in epoch microseconds. An ID without a
+            start time needs it.
+        omitLarge:
+          type: boolean
+          description: |-
+            OmitLarge leaves out large tag values, such as the messages of
+            an LLM call. Each span names the tags that it leaves out.
+        start:
+          type: integer
+          format: int64
+          description: |-
+            Start of the time range in epoch microseconds. An ID without a
+            start time needs it.
+        traceIDs:
+          type: array
+          description: |-
+            TraceIDs are the traces to read, in one of the two forms that
+            the single read accepts: the ID, or the ID and the start time as
+            a trace list returns it (`<id>:<epoch seconds in hex>`). The
+            second form is faster. A repeated ID is read one time.
+          nullable: true
+          items:
+            type: string
+    TracesBatchResponse:
+      type: object
+      description: |-
+        TracesBatchResponse holds one result for each different trace ID
+        of the request, in the order of the request.
+      required:
+        - results
+      properties:
+        results:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/TracesBatchResult'
+    TracesBatchResult:
+      type: object
+      description: TracesBatchResult is the answer for one trace ID.
+      required:
+        - traceID
+        - status
+      properties:
+        error:
+          type: string
+          description: Error says why the trace is not in the response.
+        response:
+          $ref: '#/components/schemas/TracesResponse'
+        status:
+          type: string
+          description: |-
+            Status is one of found, not_found, invalid, too_large, deferred
+            or error. Send the deferred IDs again in a new request.
+        traceID:
+          type: string
+          description: TraceID is the ID as the request sent it.
     TracesResponse:
       type: object
       required:
@@ -19781,6 +19847,76 @@ paths:
               schema:
                 $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
         "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "500":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+  /v1/api/instance/{instance}/traces/traces/batch_get:
+    post:
+      tags:
+        - Traces
+      summary: Get many traces by ID
+      description: |-
+        Returns many traces by ID in one request. Traces that are near in time are read together, so one request for them is much faster than one request for each.
+
+        The response has one result for each different ID, in the order of the request, also when a trace is not found or cannot be read. Look at the `status` of each result:
+
+        - `found`: `response` holds the trace, as the read of one trace returns it.
+        - `not_found`: no span of the trace is in the time range.
+        - `invalid`: the ID is empty, or it has no start time and the request has no `start` and `end`.
+        - `too_large`: the trace is above the size limit of one trace. Set `omitLarge` to read it without its large values.
+        - `deferred`: the response was full, the request took too long, or the query rate limit was reached. Send these IDs again in a new request.
+        - `error`: the trace could not be read. Try again.
+
+        One request takes up to 200 different IDs.
+
+        **Required role:** Viewer, Editor, or Admin
+      operationId: batchGetTraces
+      parameters:
+        - name: instance
+          in: path
+          description: Oodle instance ID. See [Finding your Instance ID](/api#finding-your-instance-id) in the API overview.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TracesBatchRequest'
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TracesBatchResponse'
+        "400":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/oodle_util_httputils_models_Errors'
+        "429":
           description: ""
           content:
             application/json:

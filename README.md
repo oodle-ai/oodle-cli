@@ -665,7 +665,7 @@ Alias: `trace`. Query traces, trace labels, and label values.
 | Subcommand            | Description                            |
 |-----------------------|----------------------------------------|
 | `list`                | List traces in a time range            |
-| `get <id>`            | Get a trace by ID                      |
+| `get <id> [<id>...]`  | Get one or more traces by ID           |
 | `labels`              | List trace label names                 |
 | `label-values <label>`| List values for a trace label          |
 | `traceql`             | Run TraceQL search and metrics queries |
@@ -674,12 +674,21 @@ Alias: `trace`. Query traces, trace labels, and label values.
 oodle traces labels -o json
 oodle traces list --start -1h --end now --service api
 oodle traces get <trace_id> --start -1h --end now -o json
+oodle traces get <trace_id> <trace_id> --start -1h --end now -o json
+oodle traces get --file trace_ids.txt --start -1h --end now -o json
 oodle traces label-values resource::service.name --start -1h
 ```
 
 `list` and `get` need `--start` and `--end`. Each trace query, including
 TraceQL search and metrics, can cover at most 3 days. For a longer
 period, use separate windows of 3 days or less.
+
+To get many traces, give all their IDs to one `get` command. Traces
+that are near in time are read together, which is much faster than one
+command for each trace. `--file` reads the IDs from a file, one on each
+line, or from standard input with `-`. The JSON output has all the
+traces in `data`. If a trace is not returned, the command prints the
+other traces, names the missing ones on standard error, and fails.
 
 Trace label names have a scope prefix, for example
 `resource::service.name` or `span::http.method`. If you give a

@@ -22,7 +22,7 @@ func newTracesCmd() *cobra.Command {
 		Short:   "Query traces with filters or TraceQL, and list trace labels",
 		Long: `Query traces, trace labels, and label values.
 
-  list, get              Find traces with simple filters, or get one by ID.
+  list, get              Find traces with simple filters, or get them by ID.
   labels, label-values   List trace label names and their values.
   traceql                Run TraceQL search and metrics queries.
 
@@ -173,50 +173,6 @@ and --search. For conditions on any span attribute, use
 	cmd.Flags().StringVar(&tags, "tags", "", `JSON-encoded map of tag filters (e.g. {"http.method":"GET"})`)
 	cmd.Flags().StringVar(&search, "search", "", "Free-text search across trace data")
 	cmd.Flags().IntVar(&limit, "limit", 0, "Maximum number of traces to return")
-	_ = cmd.MarkFlagRequired("start")
-	_ = cmd.MarkFlagRequired("end")
-	return cmd
-}
-
-func newTracesGetCmd() *cobra.Command {
-	var (
-		startStr string
-		endStr   string
-	)
-	cmd := &cobra.Command{
-		Use:     "get <trace_id>",
-		Short:   "Get a trace by ID",
-		Long:    "Get a trace by ID. --start and --end are required and must include the start time of the trace.",
-		Example: `  oodle traces get 4bf92f3577b34da6a3ce929d0e0e4736 --start -1h --end now -o json`,
-		Args:    exactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			c := getClient(cmd)
-			instance := getInstance(cmd)
-
-			start, end, err := parseTraceRange(startStr, endStr)
-			if err != nil {
-				return err
-			}
-
-			params := &client.GetTracesByIdParams{
-				Start: start,
-				End:   end,
-			}
-			resp, err := c.Inner.GetTracesByIdWithResponse(cmd.Context(), instance, args[0], params)
-			if err != nil {
-				return fmt.Errorf("API request failed: %w", err)
-			}
-			if resp.StatusCode() >= 300 {
-				return api.CheckResponse(resp.HTTPResponse, resp.Body)
-			}
-			if resp.JSON200 == nil {
-				return fmt.Errorf("unexpected empty response")
-			}
-			return printBodyOrTable(cmd, resp.Body, traceRows(resp.JSON200), traceColumns)
-		},
-	}
-	cmd.Flags().StringVar(&startStr, "start", "", traceStartHelp)
-	cmd.Flags().StringVar(&endStr, "end", "", "End of the time range (relative like -1h, 'now', RFC3339, or epoch s/ms/µs/ns)")
 	_ = cmd.MarkFlagRequired("start")
 	_ = cmd.MarkFlagRequired("end")
 	return cmd
