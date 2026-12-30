@@ -1385,6 +1385,9 @@ Aliases: `ak`, `api-key`.
 
 ```bash
 oodle api-keys list
+# A key must have at least one role: Admin, Editor, Viewer, DataIngestion,
+# RUM or BillingUsage. RUM must be the only role on a key.
+oodle api-keys create --name collector --scopes "" --roles DataIngestion
 ```
 
 ### Users — `oodle users`
