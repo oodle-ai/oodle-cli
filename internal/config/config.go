@@ -1,6 +1,8 @@
 package config
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -26,9 +28,17 @@ type Config struct {
 	// not every authorization server serves its token endpoint at
 	// /oauth/token.
 	OAuthTokenURL string `yaml:"oauth_token_url,omitempty"`
-	Deployment    string `yaml:"deployment,omitempty"`
-	Instance      string `yaml:"instance"`
-	APIURL        string `yaml:"api_url"`
+	// OAuthRefusedRefresh is the SHA-256 hash of the refresh token that the
+	// authorization server refused. A new login has another token, so it
+	// needs no reset.
+	OAuthRefusedRefresh string `yaml:"oauth_refused_refresh,omitempty"`
+	// OAuthRefreshFromEnv reports that the refresh token came from an
+	// environment variable and not from the config file.
+	OAuthRefreshFromEnv bool `yaml:"-"`
+
+	Deployment string `yaml:"deployment,omitempty"`
+	Instance   string `yaml:"instance"`
+	APIURL     string `yaml:"api_url"`
 }
 
 // LoadConfig resolves configuration with the precedence:
@@ -40,7 +50,7 @@ func LoadConfig(flagAPIKey, flagInstance, flagAPIURL string) (*Config, error) {
 	cfg := &Config{}
 
 	// Start from config file (lowest precedence above defaults).
-	fileCfg, err := loadConfigFile()
+	fileCfg, err := LoadFile()
 	if err != nil {
 		return nil, err
 	}
@@ -67,6 +77,7 @@ func LoadConfig(flagAPIKey, flagInstance, flagAPIURL string) (*Config, error) {
 	}
 	if v := os.Getenv("OODLE_OAUTH_REFRESH_TOKEN"); v != "" {
 		cfg.OAuthRefreshToken = v
+		cfg.OAuthRefreshFromEnv = true
 	}
 	if v := os.Getenv("OODLE_INSTANCE"); v != "" {
 		cfg.Instance = v
@@ -120,7 +131,7 @@ func ResolveAPIURL() string {
 	if url := resolveAPIURLEnv(); url != "" {
 		return NormalizeAPIURL(url)
 	}
-	if fileCfg, err := loadConfigFile(); err == nil && fileCfg != nil && fileCfg.APIURL != "" {
+	if fileCfg, err := LoadFile(); err == nil && fileCfg != nil && fileCfg.APIURL != "" {
 		return NormalizeAPIURL(fileCfg.APIURL)
 	}
 	return DefaultAPIURL
@@ -181,9 +192,9 @@ func ConfigPath() (string, error) {
 	return filepath.Join(home, ".oodle", "config.yaml"), nil
 }
 
-// loadConfigFile reads the config file if it exists. Returns (nil, nil) when
-// the file does not exist.
-func loadConfigFile() (*Config, error) {
+// LoadFile reads the config file without environment variables or flags.
+// Returns (nil, nil) when the file does not exist.
+func LoadFile() (*Config, error) {
 	path, err := ConfigPath()
 	if err != nil {
 		return nil, err
@@ -217,10 +228,55 @@ func (c *Config) Save() error {
 	if err != nil {
 		return fmt.Errorf("marshaling config: %w", err)
 	}
-	if err := os.WriteFile(path, data, 0o600); err != nil {
+	if err := replaceFile(path, data); err != nil {
 		return fmt.Errorf("writing config file %s: %w", path, err)
 	}
 	return nil
+}
+
+// replaceFile writes a new file and renames it over path. A command that
+// starts at the same time then reads the old or the new config, and never a
+// part of one.
+func replaceFile(path string, data []byte) error {
+	// Keep a config file that is a link into a dotfiles folder.
+	if target, err := filepath.EvalSymlinks(path); err == nil {
+		path = target
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp-*")
+	if err != nil {
+		// A folder that allows no new files can still hold a writable file.
+		return os.WriteFile(path, data, 0o600)
+	}
+	defer func() { _ = os.Remove(tmp.Name()) }()
+	_, err = tmp.Write(data)
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	if err := os.Rename(tmp.Name(), path); err != nil {
+		// Windows refuses the rename while another process reads the file.
+		return os.WriteFile(path, data, 0o600)
+	}
+	return nil
+}
+
+// MarkRefreshRefused records that the authorization server refused the
+// current refresh token.
+func (c *Config) MarkRefreshRefused() {
+	c.OAuthRefusedRefresh = hashToken(c.OAuthRefreshToken)
+}
+
+// RefreshRefused reports whether the authorization server refused this
+// refresh token before.
+func (c *Config) RefreshRefused(refreshToken string) bool {
+	return c != nil && refreshToken != "" && c.OAuthRefusedRefresh == hashToken(refreshToken)
+}
+
+func hashToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
 }
 
 // TokenURL returns the OAuth token endpoint for a refresh. A config that a

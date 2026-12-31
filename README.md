@@ -156,6 +156,8 @@ Run browser-based OAuth login and save tokens to `~/.oodle/config.yaml`.
 If an API key already exists in config, `oodle` asks whether to delete it.
 If both API key and OAuth token remain configured, OAuth is used.
 OAuth access tokens are refreshed automatically using the saved refresh token.
+When the server refuses that token, `oodle` uses the API key if one is
+configured. If not, it asks you to run `oodle auth login` again.
 
 ```bash
 oodle auth login

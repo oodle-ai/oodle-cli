@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/oodle-ai/oodle-cli/internal/client"
@@ -269,17 +268,16 @@ func (t *jsonFixTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 
 // NewAuthRequestEditor returns a request editor that applies Oodle
 // authentication: an OAuth Bearer token when one is configured (refreshing and
-// persisting it as needed), falling back to the API key.
+// persisting it as needed), falling back to the API key. Without an API key, a
+// failed refresh stops the request: a request with no credential gets a 401
+// that blames the credential and hides the cause.
 //
 // Exported so hand-rolled clients for endpoints the generated OpenAPI client
 // does not cover (e.g. the Grafana migration endpoints) authenticate exactly
 // like every other command, rather than hardcoding X-API-Key and silently
 // failing for OAuth-only users.
 func NewAuthRequestEditor(cfg *config.Config) func(context.Context, *http.Request) error {
-	var (
-		mu          sync.Mutex
-		tokenSource oauth2.TokenSource
-	)
+	var tokenSource oauth2.TokenSource
 	if cfg != nil && cfg.OAuthAccessToken != "" {
 		tokenSource = BuildOAuthTokenSource(cfg)
 	}
@@ -292,8 +290,10 @@ func NewAuthRequestEditor(cfg *config.Config) func(context.Context, *http.Reques
 			tok, err := tokenSource.Token()
 			if err == nil && tok != nil && tok.AccessToken != "" {
 				req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
-				MaybePersistRefreshedOAuthToken(cfg, tok, &mu)
 				return nil
+			}
+			if cfg.APIKey == "" && err != nil {
+				return err
 			}
 		}
 		req.Header.Set("X-API-Key", cfg.APIKey)
@@ -368,64 +368,6 @@ func NewClient(cfg *config.Config, maxRetries int) (*Client, error) {
 	}
 
 	return &Client{Inner: gen, Config: cfg, maxRetries: maxRetries}, nil
-}
-
-// BuildOAuthTokenSource creates an oauth2.TokenSource from the given config.
-// If refresh credentials are available, the source auto-refreshes expired tokens.
-func BuildOAuthTokenSource(cfg *config.Config) oauth2.TokenSource {
-	if cfg == nil || cfg.OAuthAccessToken == "" {
-		return nil
-	}
-	if cfg.OAuthRefreshToken == "" || cfg.OAuthClientID == "" || cfg.OAuthAuthServer == "" {
-		return oauth2.StaticTokenSource(&oauth2.Token{AccessToken: cfg.OAuthAccessToken})
-	}
-
-	expiry, ok := cfg.OAuthExpiryTime()
-	if !ok {
-		// No persisted expiry means we should proactively refresh.
-		expiry = time.Now().Add(-1 * time.Minute)
-	}
-	seed := &oauth2.Token{
-		AccessToken:  cfg.OAuthAccessToken,
-		RefreshToken: cfg.OAuthRefreshToken,
-		Expiry:       expiry,
-	}
-	oauthCfg := &oauth2.Config{
-		ClientID: cfg.OAuthClientID,
-		Endpoint: oauth2.Endpoint{
-			TokenURL:  cfg.TokenURL(),
-			AuthStyle: oauth2.AuthStyleInParams,
-		},
-	}
-	return oauth2.ReuseTokenSource(seed, oauthCfg.TokenSource(context.Background(), seed))
-}
-
-// MaybePersistRefreshedOAuthToken writes a refreshed token back to the config
-// file if the access token, refresh token, or expiry has changed.
-func MaybePersistRefreshedOAuthToken(cfg *config.Config, tok *oauth2.Token, mu *sync.Mutex) {
-	if cfg == nil || tok == nil {
-		return
-	}
-	mu.Lock()
-	defer mu.Unlock()
-
-	expiry := cfg.OAuthTokenExpiry
-	if !tok.Expiry.IsZero() {
-		expiry = tok.Expiry.UTC().Format(time.RFC3339)
-	}
-	changed := cfg.OAuthAccessToken != tok.AccessToken ||
-		(cfg.OAuthRefreshToken != tok.RefreshToken && tok.RefreshToken != "") ||
-		cfg.OAuthTokenExpiry != expiry
-	if !changed {
-		return
-	}
-
-	cfg.OAuthAccessToken = tok.AccessToken
-	if tok.RefreshToken != "" {
-		cfg.OAuthRefreshToken = tok.RefreshToken
-	}
-	cfg.OAuthTokenExpiry = expiry
-	_ = cfg.Save()
 }
 
 // CheckResponse returns nil for 2xx responses or an *APIError describing the
