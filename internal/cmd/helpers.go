@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -322,7 +323,7 @@ func parseTimeFlagSeconds(value string) (float64, error) {
 	// Numeric literal: epoch seconds (supports both int and float). An
 	// integer in ms, µs or ns is converted to seconds by its magnitude.
 	f, err := strconv.ParseFloat(v, 64)
-	if err != nil {
+	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
 		return 0, fmt.Errorf("invalid time %q: expected epoch seconds, RFC3339, 'now', or relative duration like -1h, -7d", value)
 	}
 	if n, err := strconv.ParseInt(v, 10, 64); err == nil && n >= 1e11 {

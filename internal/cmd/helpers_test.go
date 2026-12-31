@@ -259,11 +259,10 @@ func TestParseTimeFlagSeconds(t *testing.T) {
 	})
 
 	t.Run("Invalid", func(t *testing.T) {
-		if _, err := parseTimeFlagSeconds("garbage"); err == nil {
-			t.Error("expected error for 'garbage'")
-		}
-		if _, err := parseTimeFlagSeconds(""); err == nil {
-			t.Error("expected error for empty string")
+		for _, value := range []string{"garbage", "", "NaN", "nan", "+Inf", "-Inf", "Infinity", "-Infinity"} {
+			if _, err := parseTimeFlagSeconds(value); err == nil {
+				t.Errorf("expected error for %q", value)
+			}
 		}
 	})
 }
