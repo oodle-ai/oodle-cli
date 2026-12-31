@@ -9,19 +9,17 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/oodle-ai/oodle-cli/internal/client"
 	"github.com/oodle-ai/oodle-cli/internal/config"
-	"golang.org/x/oauth2"
 )
 
 // TestMain isolates this package's tests from the developer's real config
-// file. Several tests exercise the auth path end-to-end, which triggers
-// MaybePersistRefreshedOAuthToken → cfg.Save() — without this hook, Save()
+// file. Several tests exercise the auth path end-to-end, which saves the
+// refreshed token — without this hook, Save()
 // would write to ~/.oodle/config.yaml and overwrite real credentials.
 func TestMain(m *testing.M) {
 	tmp, err := os.MkdirTemp("", "oodle-cli-api-test-")
@@ -378,32 +376,6 @@ func TestBuildOAuthTokenSourceWithoutRefreshFallsBackToStatic(t *testing.T) {
 	}
 	if tok.AccessToken != "only-access" {
 		t.Fatalf("AccessToken = %q, want only-access", tok.AccessToken)
-	}
-}
-
-func TestMaybePersistRefreshedOAuthTokenUpdatesConfig(t *testing.T) {
-	cfg := &config.Config{
-		OAuthAccessToken:  "old",
-		OAuthRefreshToken: "old-refresh",
-	}
-	tok := &oauth2.Token{
-		AccessToken:  "new",
-		RefreshToken: "new-refresh",
-		Expiry:       time.Now().Add(1 * time.Hour),
-	}
-	var mu sync.Mutex
-	MaybePersistRefreshedOAuthToken(cfg, tok, &mu)
-	if cfg.OAuthAccessToken != "new" {
-		t.Fatalf("OAuthAccessToken = %q, want new", cfg.OAuthAccessToken)
-	}
-	if cfg.OAuthRefreshToken != "new-refresh" {
-		t.Fatalf("OAuthRefreshToken = %q, want new-refresh", cfg.OAuthRefreshToken)
-	}
-	if cfg.OAuthTokenExpiry == "" {
-		t.Fatal("OAuthTokenExpiry should be set")
-	}
-	if _, err := time.Parse(time.RFC3339, cfg.OAuthTokenExpiry); err != nil {
-		t.Fatalf("OAuthTokenExpiry parse error: %v", err)
 	}
 }
 

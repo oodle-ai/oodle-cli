@@ -333,6 +333,7 @@ func runAuthLogout(cmd *cobra.Command) error {
 	existing.OAuthClientID = ""
 	existing.OAuthAuthServer = ""
 	existing.OAuthTokenURL = ""
+	existing.OAuthRefusedRefresh = ""
 	if err := existing.Save(); err != nil {
 		return err
 	}
@@ -512,7 +513,8 @@ func computeAuthStatus(existing *config.Config, flags *rootFlags) authStatusRow 
 		preferred = "api-key"
 	}
 
-	refreshEnabled := oauthAccess != "" && oauthRefresh != "" && oauthClientID != "" && oauthAuthServer != ""
+	refreshEnabled := oauthAccess != "" && oauthRefresh != "" && oauthClientID != "" && oauthAuthServer != "" &&
+		!existing.RefreshRefused(oauthRefresh)
 	expiresAt := ""
 	expired := false
 	if oauthAccess != "" && hasExpiry {
