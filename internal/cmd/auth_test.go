@@ -597,3 +597,31 @@ func TestFetchOAuthEndpoint_ServerErrorIsNotAFallback(t *testing.T) {
 		t.Fatal("expected an error when the metadata request fails, got the Auth0 paths")
 	}
 }
+
+// A login that the server refused must not look usable: 'oodle setup' reads
+// the same status to decide whether to ask for a login.
+func TestAuthStatusAfterRefusedRefresh(t *testing.T) {
+	for _, name := range []string{"OODLE_API_KEY", "OODLE_OAUTH_ACCESS_TOKEN", "OODLE_OAUTH_REFRESH_TOKEN"} {
+		t.Setenv(name, "")
+	}
+	cfg := &config.Config{
+		OAuthAccessToken:  "expired",
+		OAuthRefreshToken: "refused",
+		OAuthTokenExpiry:  time.Now().Add(-time.Hour).UTC().Format(time.RFC3339),
+		OAuthClientID:     "client-id",
+		OAuthAuthServer:   "https://auth.example.com",
+	}
+	if row := computeAuthStatus(cfg, &rootFlags{}); !row.RefreshEnabled || !loggedIn(row) {
+		t.Fatalf("before the refusal: %+v, want a usable login", row)
+	}
+
+	cfg.MarkRefreshRefused()
+	if row := computeAuthStatus(cfg, &rootFlags{}); row.RefreshEnabled || loggedIn(row) {
+		t.Errorf("after the refusal: %+v, want no usable login", row)
+	}
+
+	cfg.OAuthRefreshToken = "new-login"
+	if row := computeAuthStatus(cfg, &rootFlags{}); !row.RefreshEnabled || !loggedIn(row) {
+		t.Errorf("after a new login: %+v, want a usable login", row)
+	}
+}

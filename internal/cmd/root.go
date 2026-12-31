@@ -100,6 +100,7 @@ OODLE_INSTANCE, and OODLE_DEPLOYMENT environment variables.`,
 	root.AddCommand(newFoldersCmd())
 	root.AddCommand(newDropRulesCmd())
 	root.AddCommand(newRecordingRulesCmd())
+	root.AddCommand(newVirtualMetricsCmd())
 	root.AddCommand(newSLOsCmd())
 	root.AddCommand(newSIEMCmd())
 	root.AddCommand(newMetricsCmd())

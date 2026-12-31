@@ -137,29 +137,20 @@ func newTracesTraceQLCmd() *cobra.Command {
 func addTraceQLTimeFlags(cmd *cobra.Command) func() (start, end int64, err error) {
 	var startStr, endStr string
 	cmd.Flags().StringVar(&startStr, "start", defaultStartOffset,
-		"Start of the time range (relative like -1h, 'now', RFC3339, or epoch s/ms/µs/ns)")
+		traceStartHelp)
 	cmd.Flags().StringVar(&endStr, "end", defaultEndValue,
 		"End of the time range (relative like -1h, 'now', RFC3339, or epoch s/ms/µs/ns)")
 	return func() (int64, int64, error) {
-		start, err := parseTraceQLTime(startStr)
+		startUS, endUS, err := parseTraceRange(startStr, endStr)
 		if err != nil {
-			return 0, 0, fmt.Errorf("--start: %w", err)
+			return 0, 0, err
 		}
-		end, err := parseTraceQLTime(endStr)
-		if err != nil {
-			return 0, 0, fmt.Errorf("--end: %w", err)
-		}
+		start, end := time.UnixMicro(startUS).Unix(), time.UnixMicro(endUS).Unix()
 		if start >= end {
 			return 0, 0, fmt.Errorf("--start must be before --end")
 		}
 		return start, end, nil
 	}
-}
-
-// parseTraceQLTime parses a time flag to epoch seconds. parseTimeFlagSec
-// converts an epoch in ms, µs or ns to seconds by its magnitude.
-func parseTraceQLTime(value string) (int64, error) {
-	return parseTimeFlagSec(value)
 }
 
 // parseTraceQLStep parses a step such as 30s, 5m, 1h, 1d or a number of

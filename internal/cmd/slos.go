@@ -29,6 +29,9 @@ windows, and a status for each group of its label values.
 Oodle keeps each SLO as a group of recording rules, which write the metrics
 oodle_slo_sli_ratio and oodle_slo_target with the ID of the SLO in the label
 slo_id. To read the current value of an SLO, query those metrics.
+The targets of the other windows have the label slo_window, and a warning
+target has slo_level="warning". For the target of the first window, query
+oodle_slo_target{slo_window="", slo_level=""}.
 
 An SLO can have two alerts, which Oodle makes and changes with it: one on the
 error budget that is used, and one on the burn rate. Set them in the field

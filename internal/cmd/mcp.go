@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -369,13 +370,14 @@ func runMcpServe(cmd *cobra.Command, deployment, toolsets string) error {
 	}
 
 	// Validate token at startup.
-	if _, err := ts.Token(); err != nil {
+	if _, err := ts.Token(); errors.Is(err, api.ErrLoginExpired) {
+		return fmt.Errorf("the OAuth login has expired; run 'oodle auth login --deployment %s' to sign in again", deployment)
+	} else if err != nil {
 		return fmt.Errorf("token validation failed: %w\nRun 'oodle auth login --deployment %s' to re-authenticate", err, deployment)
 	}
 
 	fmt.Fprintf(errOut, "oodle mcp: proxying to %s\n", endpointURL)
 
-	var mu sync.Mutex
 	httpClient := &http.Client{
 		// No Timeout — SSE streams may be long-lived. The context on each
 		// request handles cancellation instead.
@@ -385,7 +387,6 @@ func runMcpServe(cmd *cobra.Command, deployment, toolsets string) error {
 				return nil, fmt.Errorf("obtaining OAuth token: %w", err)
 			}
 			req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
-			api.MaybePersistRefreshedOAuthToken(cfg, tok, &mu)
 			return api.NewClientHeadersTransport(http.DefaultTransport).RoundTrip(req)
 		}),
 	}

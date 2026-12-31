@@ -1354,6 +1354,13 @@ type CreateScoreRequest struct {
 	Value *float32 `json:"value,omitempty"`
 }
 
+// CreateVirtualMetricRequest CreateVirtualMetricRequest is the body of a create request.
+type CreateVirtualMetricRequest struct {
+	Csv         string  `json:"csv"`
+	Description *string `json:"description,omitempty"`
+	MetricName  string  `json:"metric_name"`
+}
+
 // CreateWebhookRequest CreateWebhookRequest stores an experiment target the
 // customer hosts. An experiment run against it posts every
 // dataset item to the URL and scores the reply. Headers are
@@ -4753,6 +4760,47 @@ type TraceSpanTag_Value struct {
 	union json.RawMessage
 }
 
+// TracesBatchRequest TracesBatchRequest asks for many traces by ID in one request.
+type TracesBatchRequest struct {
+	// End End of the time range in epoch microseconds. An ID without a
+	// start time needs it.
+	End *int64 `json:"end,omitempty"`
+
+	// OmitLarge OmitLarge leaves out large tag values, such as the messages of
+	// an LLM call. Each span names the tags that it leaves out.
+	OmitLarge *bool `json:"omitLarge,omitempty"`
+
+	// Start Start of the time range in epoch microseconds. An ID without a
+	// start time needs it.
+	Start *int64 `json:"start,omitempty"`
+
+	// TraceIDs TraceIDs are the traces to read, in one of the two forms that
+	// the single read accepts: the ID, or the ID and the start time as
+	// a trace list returns it (`<id>:<epoch seconds in hex>`). The
+	// second form is faster. A repeated ID is read one time.
+	TraceIDs *[]string `json:"traceIDs"`
+}
+
+// TracesBatchResponse TracesBatchResponse holds one result for each different trace ID
+// of the request, in the order of the request.
+type TracesBatchResponse struct {
+	Results *[]TracesBatchResult `json:"results"`
+}
+
+// TracesBatchResult TracesBatchResult is the answer for one trace ID.
+type TracesBatchResult struct {
+	// Error Error says why the trace is not in the response.
+	Error    *string         `json:"error,omitempty"`
+	Response *TracesResponse `json:"response,omitempty"`
+
+	// Status Status is one of found, not_found, invalid, too_large, deferred
+	// or error. Send the deferred IDs again in a new request.
+	Status string `json:"status"`
+
+	// TraceID TraceID is the ID as the request sent it.
+	TraceID string `json:"traceID"`
+}
+
 // TracesResponse defines model for TracesResponse.
 type TracesResponse struct {
 	// Contents Contents is the table as a response carries it.
@@ -4996,6 +5044,13 @@ type UpdateUserRequest struct {
 	UserId string    `json:"user_id"`
 }
 
+// UpdateVirtualMetricRequest UpdateVirtualMetricRequest is the body of an update request. The name of
+// a metric cannot change, because queries use it.
+type UpdateVirtualMetricRequest struct {
+	Csv         string  `json:"csv"`
+	Description *string `json:"description,omitempty"`
+}
+
 // UpdateWebhookRequest UpdateWebhookRequest patches a webhook. A nil headers map
 // keeps the stored headers; an empty one clears them; a value
 // equal to WebhookSecretMask keeps that one header's stored
@@ -5175,6 +5230,21 @@ type VictorOpsConfig struct {
 	RoutingKey     *string     `json:"routing_key,omitempty"`
 	SendResolved   bool        `json:"send_resolved"`
 	StateMessage   *string     `json:"state_message,omitempty"`
+}
+
+// VirtualMetric VirtualMetric is a metric whose series come from the rows of a CSV. Each
+// column is a label, and each row is a series with the value 1.
+type VirtualMetric struct {
+	// Columns Columns are the label names, in the order of the CSV header.
+	Columns          *[]string `json:"columns"`
+	CreatedAtEpochMs int       `json:"created_at_epoch_ms"`
+
+	// Csv CSV is empty in a list.
+	Csv              *string `json:"csv,omitempty"`
+	Description      string  `json:"description"`
+	MetricName       string  `json:"metric_name"`
+	SeriesCount      int     `json:"series_count"`
+	UpdatedAtEpochMs int     `json:"updated_at_epoch_ms"`
 }
 
 // Webhook Webhook is an experiment target the customer hosts. An
@@ -6213,6 +6283,9 @@ type UpdateTraceSamplingRulesByIdJSONRequestBody = SamplingRuleRequest
 // SetTraceSamplingRuleEnabledJSONRequestBody defines body for SetTraceSamplingRuleEnabled for application/json ContentType.
 type SetTraceSamplingRuleEnabledJSONRequestBody = SetSamplingRuleEnabledRequest
 
+// BatchGetTracesJSONRequestBody defines body for BatchGetTraces for application/json ContentType.
+type BatchGetTracesJSONRequestBody = TracesBatchRequest
+
 // DeleteUsersJSONRequestBody defines body for DeleteUsers for application/json ContentType.
 type DeleteUsersJSONRequestBody = DeleteUserRequest
 
@@ -6224,6 +6297,12 @@ type CreateInvitationsJSONRequestBody = SendInvitationRequest
 
 // CreateBulkJSONRequestBody defines body for CreateBulk for application/json ContentType.
 type CreateBulkJSONRequestBody = BulkSendInvitationRequest
+
+// CreateVirtualMetricJSONRequestBody defines body for CreateVirtualMetric for application/json ContentType.
+type CreateVirtualMetricJSONRequestBody = CreateVirtualMetricRequest
+
+// UpdateVirtualMetricJSONRequestBody defines body for UpdateVirtualMetric for application/json ContentType.
+type UpdateVirtualMetricJSONRequestBody = UpdateVirtualMetricRequest
 
 // AsCodeEvalTestRunResponseError0 returns the union data inside the CodeEvalTestRunResponse_Error as a CodeEvalTestRunResponseError0
 func (t CodeEvalTestRunResponse_Error) AsCodeEvalTestRunResponseError0() (CodeEvalTestRunResponseError0, error) {

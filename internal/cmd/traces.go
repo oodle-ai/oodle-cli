@@ -22,7 +22,7 @@ func newTracesCmd() *cobra.Command {
 		Short:   "Query traces with filters or TraceQL, and list trace labels",
 		Long: `Query traces, trace labels, and label values.
 
-  list, get              Find traces with simple filters, or get one by ID.
+  list, get              Find traces with simple filters, or get them by ID.
   labels, label-values   List trace label names and their values.
   traceql                Run TraceQL search and metrics queries.
 
@@ -35,6 +35,49 @@ on trace data.`,
 	cmd.AddCommand(newTracesLabelValuesCmd())
 	cmd.AddCommand(newTracesTraceQLCmd())
 	return cmd
+}
+
+const maxTraceRange = 72 * time.Hour
+
+const traceStartHelp = "Start of the time range (relative like -1h, 'now', RFC3339, or epoch s/ms/µs/ns). Maximum range: 3 days."
+
+// Read the clock once. Otherwise -3d to now can exceed the limit by a few microseconds.
+func parseTraceRange(startStr, endStr string) (int64, int64, error) {
+	now := time.Now()
+	start, err := parseTimeFlagAs(startStr, now, "microseconds", time.Time.UnixMicro)
+	if err != nil {
+		return 0, 0, fmt.Errorf("--start: %w", err)
+	}
+	end, err := parseTimeFlagAs(endStr, now, "microseconds", time.Time.UnixMicro)
+	if err != nil {
+		return 0, 0, fmt.Errorf("--end: %w", err)
+	}
+	if start >= end {
+		return 0, 0, fmt.Errorf("--start must be before --end")
+	}
+	if time.UnixMicro(end).Sub(time.UnixMicro(start)) > maxTraceRange {
+		return 0, 0, fmt.Errorf("trace query range exceeds 3 days. Use a shorter range or split the query into separate windows of 3 days or less")
+	}
+	return start, end, nil
+}
+
+// With no start, keep the server's short default lookback for label discovery.
+func traceLabelRange(cmd *cobra.Command, startStr, endStr string) (*int64, *int64, error) {
+	if !cmd.Flags().Changed("start") {
+		if !cmd.Flags().Changed("end") {
+			return nil, nil, nil
+		}
+		end, err := parseTimeFlag(endStr)
+		if err != nil {
+			return nil, nil, fmt.Errorf("--end: %w", err)
+		}
+		return nil, &end, nil
+	}
+	if !cmd.Flags().Changed("end") {
+		endStr = defaultEndValue
+	}
+	start, end, err := parseTraceRange(startStr, endStr)
+	return &start, &end, err
 }
 
 func newTracesListCmd() *cobra.Command {
@@ -64,13 +107,9 @@ and --search. For conditions on any span attribute, use
 			c := getClient(cmd)
 			instance := getInstance(cmd)
 
-			start, err := parseTimeFlag(startStr)
+			start, end, err := parseTraceRange(startStr, endStr)
 			if err != nil {
-				return fmt.Errorf("--start: %w", err)
-			}
-			end, err := parseTimeFlag(endStr)
-			if err != nil {
-				return fmt.Errorf("--end: %w", err)
+				return err
 			}
 
 			params := &client.ListTracesParams{
@@ -125,7 +164,7 @@ and --search. For conditions on any span attribute, use
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&startStr, "start", "", "Start of the time range (relative like -1h, 'now', RFC3339, or epoch s/ms/µs/ns)")
+	cmd.Flags().StringVar(&startStr, "start", "", traceStartHelp)
 	cmd.Flags().StringVar(&endStr, "end", "", "End of the time range (relative like -1h, 'now', RFC3339, or epoch s/ms/µs/ns)")
 	cmd.Flags().StringVar(&service, "service", "", "Filter by service name")
 	cmd.Flags().StringVar(&operation, "operation", "", "Filter by operation name")
@@ -134,54 +173,6 @@ and --search. For conditions on any span attribute, use
 	cmd.Flags().StringVar(&tags, "tags", "", `JSON-encoded map of tag filters (e.g. {"http.method":"GET"})`)
 	cmd.Flags().StringVar(&search, "search", "", "Free-text search across trace data")
 	cmd.Flags().IntVar(&limit, "limit", 0, "Maximum number of traces to return")
-	_ = cmd.MarkFlagRequired("start")
-	_ = cmd.MarkFlagRequired("end")
-	return cmd
-}
-
-func newTracesGetCmd() *cobra.Command {
-	var (
-		startStr string
-		endStr   string
-	)
-	cmd := &cobra.Command{
-		Use:     "get <trace_id>",
-		Short:   "Get a trace by ID",
-		Long:    "Get a trace by ID. --start and --end are required and must include the start time of the trace.",
-		Example: `  oodle traces get 4bf92f3577b34da6a3ce929d0e0e4736 --start -1h --end now -o json`,
-		Args:    exactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			c := getClient(cmd)
-			instance := getInstance(cmd)
-
-			start, err := parseTimeFlag(startStr)
-			if err != nil {
-				return fmt.Errorf("--start: %w", err)
-			}
-			end, err := parseTimeFlag(endStr)
-			if err != nil {
-				return fmt.Errorf("--end: %w", err)
-			}
-
-			params := &client.GetTracesByIdParams{
-				Start: start,
-				End:   end,
-			}
-			resp, err := c.Inner.GetTracesByIdWithResponse(cmd.Context(), instance, args[0], params)
-			if err != nil {
-				return fmt.Errorf("API request failed: %w", err)
-			}
-			if resp.StatusCode() >= 300 {
-				return api.CheckResponse(resp.HTTPResponse, resp.Body)
-			}
-			if resp.JSON200 == nil {
-				return fmt.Errorf("unexpected empty response")
-			}
-			return printBodyOrTable(cmd, resp.Body, traceRows(resp.JSON200), traceColumns)
-		},
-	}
-	cmd.Flags().StringVar(&startStr, "start", "", "Start of the time range (relative like -1h, 'now', RFC3339, or epoch s/ms/µs/ns)")
-	cmd.Flags().StringVar(&endStr, "end", "", "End of the time range (relative like -1h, 'now', RFC3339, or epoch s/ms/µs/ns)")
 	_ = cmd.MarkFlagRequired("start")
 	_ = cmd.MarkFlagRequired("end")
 	return cmd
@@ -275,21 +266,11 @@ func newTracesLabelsCmd() *cobra.Command {
 			instance := getInstance(cmd)
 			format := getOutputFormat(cmd)
 
-			params := &client.ListLabelsParams{}
-			if cmd.Flags().Changed("start") {
-				start, err := parseTimeFlag(startStr)
-				if err != nil {
-					return fmt.Errorf("--start: %w", err)
-				}
-				params.Start = &start
+			start, end, err := traceLabelRange(cmd, startStr, endStr)
+			if err != nil {
+				return err
 			}
-			if cmd.Flags().Changed("end") {
-				end, err := parseTimeFlag(endStr)
-				if err != nil {
-					return fmt.Errorf("--end: %w", err)
-				}
-				params.End = &end
-			}
+			params := &client.ListLabelsParams{Start: start, End: end}
 
 			resp, err := c.Inner.ListLabelsWithResponse(cmd.Context(), instance, params)
 			if err != nil {
@@ -310,7 +291,7 @@ func newTracesLabelsCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&startStr, "start", "", "Start of the time range (relative like -1h, 'now', RFC3339, or epoch s/ms/µs/ns)")
+	cmd.Flags().StringVar(&startStr, "start", "", traceStartHelp)
 	cmd.Flags().StringVar(&endStr, "end", "", "End of the time range (relative like -1h, 'now', RFC3339, or epoch s/ms/µs/ns)")
 	return cmd
 }
@@ -339,21 +320,11 @@ matches. An unknown label name fails with a suggestion.
 			instance := getInstance(cmd)
 			format := getOutputFormat(cmd)
 
-			params := &client.GetTraceLabelValuesByIdParams{}
-			if cmd.Flags().Changed("start") {
-				start, err := parseTimeFlag(startStr)
-				if err != nil {
-					return fmt.Errorf("--start: %w", err)
-				}
-				params.Start = &start
+			start, end, err := traceLabelRange(cmd, startStr, endStr)
+			if err != nil {
+				return err
 			}
-			if cmd.Flags().Changed("end") {
-				end, err := parseTimeFlag(endStr)
-				if err != nil {
-					return fmt.Errorf("--end: %w", err)
-				}
-				params.End = &end
-			}
+			params := &client.GetTraceLabelValuesByIdParams{Start: start, End: end}
 
 			fetchValues := func(label string) ([]string, error) {
 				resp, err := c.Inner.GetTraceLabelValuesByIdWithResponse(cmd.Context(), instance, label, params)
@@ -410,7 +381,7 @@ matches. An unknown label name fails with a suggestion.
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&startStr, "start", "", "Start of the time range (relative like -1h, 'now', RFC3339, or epoch s/ms/µs/ns)")
+	cmd.Flags().StringVar(&startStr, "start", "", traceStartHelp)
 	cmd.Flags().StringVar(&endStr, "end", "", "End of the time range (relative like -1h, 'now', RFC3339, or epoch s/ms/µs/ns)")
 	return cmd
 }
